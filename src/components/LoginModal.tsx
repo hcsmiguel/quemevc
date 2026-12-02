@@ -59,8 +59,8 @@ export const LoginModal: FC<LoginModalProps> = ({ isOpen, onClose, onLoginSucces
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-sm w-full p-6 shadow-xl animate-in zoom-in-95 text-left">
+    <div className="fixed inset-0 z-[80] bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-sm w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl animate-in zoom-in-95 text-left my-auto">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E2DACD] pb-3 mb-4">
           <h3 className="font-serif text-xl font-normal text-[#2B2420]">

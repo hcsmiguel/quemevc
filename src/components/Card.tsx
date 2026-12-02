@@ -36,7 +36,7 @@ const CardComponent: FC<CardProps> = ({
       aria-label={`${fullName}, ${isDown ? 'descartado' : 'em jogo'}`}
       aria-pressed={isDown}
       title={fullName}
-      className={`group relative w-full min-w-[72px] sm:min-w-[84px] rounded-[8px] p-1.5 text-center cursor-pointer transition-all duration-150 ease-out select-none border focus-visible:ring-2 focus-visible:ring-[#2B2420] outline-none motion-reduce:transition-none ${
+      className={`group relative w-full min-w-0 rounded-[8px] p-1.5 text-center cursor-pointer transition-all duration-150 ease-out select-none border focus-visible:ring-2 focus-visible:ring-[#2B2420] outline-none motion-reduce:transition-none ${
         isDown
           ? 'bg-[#E2DACD]/25 border-[#E2DACD]/60 opacity-45 scale-[0.98] shadow-none'
           : 'bg-[#FBF8F3] hover:bg-white border-[#E2DACD] hover:border-[#2B2420] shadow-2xs opacity-100 scale-100 hover:-translate-y-0.5'

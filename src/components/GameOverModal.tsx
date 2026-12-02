@@ -43,8 +43,8 @@ export const GameOverModal: FC<GameOverModalProps> = ({
   }, [isWinner]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-md w-full p-6 text-center shadow-xl animate-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 text-center shadow-xl animate-in zoom-in-95 duration-150 my-auto">
         <h2 className="font-serif text-3xl font-normal text-[#2B2420] mb-1">
           {isWinner ? 'Vitória!' : `${winnerName} venceu`}
         </h2>

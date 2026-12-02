@@ -909,37 +909,41 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                 )}
               </div>
 
-              {/* Estatísticas em UMA ÚNICA LINHA, números em Fraunces e TUDO em tinta primária */}
-              <div className="text-xs sm:text-sm text-[#6F655C] font-sans mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {/* Estatísticas com singular/plural correto e sem ponto solto ao quebrar no mobile */}
+              <div className="text-xs sm:text-sm text-[#6F655C] font-sans mt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span>
-                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.totalMatches || 0}</strong> partidas
+                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.totalMatches || 0}</strong> {(stats?.totalMatches || 0) === 1 ? 'partida' : 'partidas'}
                 </span>
-                <span>·</span>
+                <span className="hidden sm:inline text-[#E2DACD]">·</span>
                 <span>
-                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.wins || 0}</strong> vitórias
+                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.wins || 0}</strong> {(stats?.wins || 0) === 1 ? 'vitória' : 'vitórias'}
                 </span>
-                <span>·</span>
+                <span className="hidden sm:inline text-[#E2DACD]">·</span>
                 <span>
-                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.losses || 0}</strong> derrotas
+                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.losses || 0}</strong> {(stats?.losses || 0) === 1 ? 'derrota' : 'derrotas'}
                 </span>
-                <span>·</span>
+                <span className="hidden sm:inline text-[#E2DACD]">·</span>
                 <span>
-                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.winRate || 0}%</strong> de aproveitamento
+                  <strong className="font-serif text-base sm:text-lg font-normal text-[#2B2420]">{stats?.winRate || 0}%</strong> aproveitamento
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Ações em UMA ÚNICA LINHA sem quebra */}
-          <div className="flex items-center gap-3 text-xs flex-nowrap whitespace-nowrap shrink-0 pt-1 sm:pt-0">
-            <button
-              type="button"
-              onClick={() => setPasswordModalOpen(true)}
-              className="text-[#6F655C] hover:text-[#2B2420] underline transition-colors cursor-pointer"
-            >
-              Trocar senha
-            </button>
-            <span className="text-[#E2DACD]">·</span>
+          {/* Ações de conta */}
+          <div className="flex items-center gap-3 text-xs flex-wrap shrink-0 pt-1 sm:pt-0">
+            {(!currentUser.provider || currentUser.provider === 'email') && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalOpen(true)}
+                  className="text-[#6F655C] hover:text-[#2B2420] underline transition-colors cursor-pointer py-1"
+                >
+                  Trocar senha
+                </button>
+                <span className="text-[#E2DACD]">·</span>
+              </>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -984,48 +988,70 @@ export const ProfilePage: FC<ProfilePageProps> = ({
       {/* ---------------------------------------------------------------------- */}
       {activeTab === 'decks' && (
         <div className="space-y-5 animate-in fade-in duration-150">
-          {/* Linha de Controles: Filtros, Ordenação, Busca (>6) e Criar Baralho */}
+          {/* Linha de Controles: No mobile filtros+ordenacao na linha 1 e busca/CTA alinhados abaixo */} 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Filtros à Esquerda */}
-            <div className="flex items-center gap-3 text-xs font-sans">
-              {(['all', 'mine', 'saved'] as const).map((filterKey) => {
-                const label = filterKey === 'all' ? 'Todos' : filterKey === 'mine' ? 'Meus' : 'Salvos';
-                const isActive = decksFilter === filterKey;
-                return (
-                  <button
-                    key={filterKey}
-                    type="button"
-                    onClick={() => setDecksFilter(filterKey)}
-                    className={`cursor-pointer transition-colors pb-0.5 ${
-                      isActive
-                        ? 'text-[#2B2420] font-medium border-b border-[#2B2420]'
-                        : 'text-[#6F655C] hover:text-[#2B2420]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            {/* Filtros à Esquerda + Ordenação no Mobile */}
+            <div className="flex items-center justify-between sm:justify-start gap-3 text-xs font-sans">
+              <div className="flex items-center gap-3">
+                {(['all', 'mine', 'saved'] as const).map((filterKey) => {
+                  const label = filterKey === 'all' ? 'Todos' : filterKey === 'mine' ? 'Meus' : 'Salvos';
+                  const isActive = decksFilter === filterKey;
+                  return (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      onClick={() => setDecksFilter(filterKey)}
+                      className={`cursor-pointer transition-colors pb-0.5 ${
+                        isActive
+                          ? 'text-[#2B2420] font-medium border-b border-[#2B2420]'
+                          : 'text-[#6F655C] hover:text-[#2B2420]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex sm:hidden items-center gap-2 text-xs font-sans text-[#6F655C]">
+                <button
+                  type="button"
+                  onClick={() => setDecksSort('recent')}
+                  className={`cursor-pointer transition-colors ${
+                    decksSort === 'recent' ? 'text-[#2B2420] font-medium' : 'hover:text-[#2B2420]'
+                  }`}
+                >
+                  Mais recentes
+                </button>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={() => setDecksSort('az')}
+                  className={`cursor-pointer transition-colors ${
+                    decksSort === 'az' ? 'text-[#2B2420] font-medium' : 'hover:text-[#2B2420]'
+                  }`}
+                >
+                  A–Z
+                </button>
+              </div>
             </div>
 
-            {/* Ordenação e Ação Criar Baralho à Direita */}
-            <div className="flex items-center gap-3 self-end sm:self-auto">
-              {/* Campo de Busca (Apenas quando houver mais de 6 baralhos) */}
+            {/* Busca, Ordenação Desktop e Ação Criar Baralho */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
               {decks.length > 6 && (
-                <div className="relative">
+                <div className="relative w-full sm:w-44">
                   <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#A39A90] pointer-events-none" />
                   <input
                     type="search"
                     placeholder="Buscar baralhos..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-7 pr-2.5 py-1 text-xs font-sans bg-transparent border-b border-[#E2DACD] focus:border-[#2B2420] outline-none transition-colors w-32 sm:w-44 placeholder-[#A39A90] text-[#2B2420]"
+                    className="pl-7 pr-2.5 py-1.5 sm:py-1 text-[16px] sm:text-xs font-sans bg-transparent border-b border-[#E2DACD] focus:border-[#2B2420] outline-none transition-colors w-full placeholder-[#A39A90] text-[#2B2420]"
                   />
                 </div>
               )}
 
-              {/* Ordenação */}
-              <div className="flex items-center gap-2 text-xs font-sans text-[#6F655C]">
+              <div className="hidden sm:flex items-center gap-2 text-xs font-sans text-[#6F655C]">
                 <button
                   type="button"
                   onClick={() => setDecksSort('recent')}
@@ -1047,12 +1073,12 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                 </button>
               </div>
 
-              {/* Ação Primária Única: Criar Baralho */}
               <Button
                 size="sm"
                 variant="primary"
                 onClick={onCreateNewDeck}
                 disabled={myDecksCount >= 10}
+                className="w-full sm:w-auto justify-center"
               >
                 <Plus size={14} className="mr-1" />
                 <span>Criar baralho</span>
@@ -1155,8 +1181,8 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                       )}
                     </div>
 
-                    {/* Direita: Faixa de Miniaturas e Ações em Linha */}
-                    <div className="flex items-center gap-3 sm:gap-4 shrink-0 justify-between sm:justify-end">
+                    {/* Direita: Faixa de Miniaturas e Ações responsivas */}
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 shrink-0 justify-between sm:justify-end w-full sm:w-auto">
                       {/* Faixa de Fotos das Cartas Clicável */}
                       <div
                         role="button"
@@ -1278,46 +1304,68 @@ export const ProfilePage: FC<ProfilePageProps> = ({
       {/* ---------------------------------------------------------------------- */}
       {activeTab === 'faces' && (
         <div className="space-y-5 animate-in fade-in duration-150">
-          {/* Linha de Controles: Filtros, Busca, Ordenação e Adicionar Cara */}
+          {/* Linha de Controles: No mobile filtros+ordenação na linha 1, busca largura total e CTA alinhado */} 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Filtros à Esquerda */}
-            <div className="flex items-center gap-3 text-xs font-sans">
-              {(['all', 'mine', 'saved'] as const).map((filterKey) => {
-                const label = filterKey === 'all' ? 'Todas' : filterKey === 'mine' ? 'Minhas' : 'Salvas';
-                const isActive = facesFilter === filterKey;
-                return (
-                  <button
-                    key={filterKey}
-                    type="button"
-                    onClick={() => setFacesFilter(filterKey)}
-                    className={`cursor-pointer transition-colors pb-0.5 ${
-                      isActive
-                        ? 'text-[#2B2420] font-medium border-b border-[#2B2420]'
-                        : 'text-[#6F655C] hover:text-[#2B2420]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            {/* Filtros à Esquerda + Ordenação Mobile */}
+            <div className="flex items-center justify-between sm:justify-start gap-3 text-xs font-sans">
+              <div className="flex items-center gap-3">
+                {(['all', 'mine', 'saved'] as const).map((filterKey) => {
+                  const label = filterKey === 'all' ? 'Todas' : filterKey === 'mine' ? 'Minhas' : 'Salvas';
+                  const isActive = facesFilter === filterKey;
+                  return (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      onClick={() => setFacesFilter(filterKey)}
+                      className={`cursor-pointer transition-colors pb-0.5 ${
+                        isActive
+                          ? 'text-[#2B2420] font-medium border-b border-[#2B2420]'
+                          : 'text-[#6F655C] hover:text-[#2B2420]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex sm:hidden items-center gap-2 text-xs font-sans text-[#6F655C]">
+                <button
+                  type="button"
+                  onClick={() => setFacesSort('recent')}
+                  className={`cursor-pointer transition-colors ${
+                    facesSort === 'recent' ? 'text-[#2B2420] font-medium' : 'hover:text-[#2B2420]'
+                  }`}
+                >
+                  Mais recentes
+                </button>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={() => setFacesSort('az')}
+                  className={`cursor-pointer transition-colors ${
+                    facesSort === 'az' ? 'text-[#2B2420] font-medium' : 'hover:text-[#2B2420]'
+                  }`}
+                >
+                  A–Z
+                </button>
+              </div>
             </div>
 
-            {/* Busca, Ordenação e Botão Adicionar Cara à Direita */}
-            <div className="flex items-center gap-3 self-end sm:self-auto flex-wrap">
-              {/* Campo de Busca com normalização sem acento */}
-              <div className="relative">
+            {/* Busca, Ordenação Desktop e Botão Adicionar Cara */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+              <div className="relative w-full sm:w-44">
                 <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#A39A90] pointer-events-none" />
                 <input
                   type="search"
                   placeholder="Buscar caras..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-7 pr-2.5 py-1 text-xs font-sans bg-transparent border-b border-[#E2DACD] focus:border-[#2B2420] outline-none transition-colors w-32 sm:w-44 placeholder-[#A39A90] text-[#2B2420]"
+                  className="pl-7 pr-2.5 py-1.5 sm:py-1 text-[16px] sm:text-xs font-sans bg-transparent border-b border-[#E2DACD] focus:border-[#2B2420] outline-none transition-colors w-full placeholder-[#A39A90] text-[#2B2420]"
                 />
               </div>
 
-              {/* Ordenação: Mais recentes · A–Z */}
-              <div className="flex items-center gap-2 text-xs font-sans text-[#6F655C]">
+              <div className="hidden sm:flex items-center gap-2 text-xs font-sans text-[#6F655C]">
                 <button
                   type="button"
                   onClick={() => setFacesSort('recent')}
@@ -1339,12 +1387,12 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                 </button>
               </div>
 
-              {/* Ação Primária Única: Adicionar Cara */}
               <Button
                 size="sm"
                 variant="primary"
                 onClick={handleOpenAddFace}
                 disabled={myFacesCount >= 360}
+                className="w-full sm:w-auto justify-center"
               >
                 <Plus size={14} className="mr-1" />
                 <span>Adicionar cara</span>
@@ -1380,7 +1428,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4 pb-24">
+            <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4 pb-36 sm:pb-24">
               {filteredFaces.map((face) => {
                 const isSelected = selectedFaceIds.has(face.id);
                 const isUnavailable = face.status === 'unavailable';
@@ -1439,7 +1487,7 @@ export const ProfilePage: FC<ProfilePageProps> = ({
                           setPreviewFace(face);
                         }}
                         aria-label={`Ver detalhes de ${face.name}`}
-                        className="absolute bottom-1.5 right-1.5 p-1 rounded-full bg-[#2B2420]/75 hover:bg-[#2B2420] text-white transition-opacity opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer shadow-xs"
+                        className="absolute bottom-1.5 right-1.5 p-1 rounded-full bg-[#2B2420]/75 hover:bg-[#2B2420] text-white transition-opacity opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 cursor-pointer shadow-xs"
                       >
                         <Eye size={12} />
                       </button>
@@ -1459,10 +1507,10 @@ export const ProfilePage: FC<ProfilePageProps> = ({
 
           {/* BARRA FIXA INFERIOR DE SELEÇÃO */}
           {selectedFaceIds.size > 0 && (
-            <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#F6F2EA]/95 backdrop-blur-md border-t border-[#E2DACD] shadow-lg py-3 px-4 transition-all animate-in slide-in-from-bottom duration-200">
-              <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-sans">
+            <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#F6F2EA]/95 backdrop-blur-md border-t border-[#E2DACD] shadow-lg py-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all animate-in slide-in-from-bottom duration-200">
+              <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 text-xs font-sans">
                 {/* Contagem e Status da Seleção */}
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
                   <span className="text-[#2B2420] font-medium">
                     {selectedStats.total} {selectedStats.total === 1 ? 'carta selecionada' : 'cartas selecionadas'}
                   </span>

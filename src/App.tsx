@@ -1495,11 +1495,11 @@ export function App() {
             )}
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Header da partida com ícones ao lado dos nomes e timer dinâmico no scroll */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
+            {/* Header da partida com ícones ao lado dos nomes */}
             {phase === 'PLAYING' && (
               <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-                <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-100/90 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-slate-200 text-xs font-bold shadow-sm max-w-[125px] sm:max-w-none shrink min-w-0">
+                <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-100/90 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-slate-200 text-xs font-bold shadow-sm max-w-[170px] xs:max-w-[220px] sm:max-w-none shrink min-w-0">
                   {/* Jogador Atual */}
                   <div className="flex items-center gap-1 min-w-0">
                     {currentUser?.avatarUrl ? (
@@ -1513,7 +1513,7 @@ export function App() {
                         <UserIcon size={10} />
                       </div>
                     )}
-                    <span className="text-slate-800 font-extrabold truncate max-w-[36px] sm:max-w-[90px]">{playerName}</span>
+                    <span className="text-slate-800 font-extrabold truncate max-w-[54px] xs:max-w-[78px] sm:max-w-[110px]">{playerName}</span>
                   </div>
 
                   <span className="text-slate-400 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">vs</span>
@@ -1523,7 +1523,7 @@ export function App() {
                     <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-[9px] font-black border border-rose-300 shrink-0">
                       <UserIcon size={10} />
                     </div>
-                    <span className="text-rose-600 font-black truncate max-w-[36px] sm:max-w-[90px]">{opponentName}</span>
+                    <span className="text-rose-600 font-black truncate max-w-[54px] xs:max-w-[78px] sm:max-w-[110px]">{opponentName}</span>
                   </div>
                 </div>
               </div>
@@ -1540,10 +1540,11 @@ export function App() {
                         setCurrentPath('/painel-admin');
                         setPhase('ADMIN_PANEL');
                       }}
-                      className="flex items-center gap-1.5 text-xs font-sans text-[#6F655C] hover:text-[#2B2420] transition-colors cursor-pointer px-2 py-1.5"
+                      className="w-10 h-10 sm:w-auto sm:h-auto flex items-center justify-center gap-1.5 text-xs font-sans text-[#6F655C] hover:text-[#2B2420] bg-[#FBF8F3] sm:bg-transparent hover:bg-[#F2ECE1] sm:hover:bg-transparent border border-[#E2DACD] sm:border-0 rounded-[6px] transition-colors cursor-pointer sm:px-2 sm:py-1.5 shrink-0"
                       title="Acessar Painel de Gestão (Admin)"
+                      aria-label="Acessar Painel Admin"
                     >
-                      <Shield size={14} className="sm:hidden text-[#6F655C]" />
+                      <Shield size={15} className="sm:hidden text-[#6F655C]" />
                       <span className="hidden sm:inline">Painel Admin</span>
                     </button>
                   )}

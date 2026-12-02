@@ -82,42 +82,42 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[1320px] mx-auto px-2 sm:px-4 py-1 sm:py-2 flex flex-col gap-3 pb-28 animate-in fade-in duration-200">
-      {/* 1. FLOATING TOP HUD: Barra sutil translúcida */}
-      <div className="sticky top-1 sm:top-2 z-30 bg-[#FBF8F3]/95 backdrop-blur-md border border-[#E2DACD] rounded-[8px] p-2 sm:px-4 sm:py-2.5 shadow-2xs flex items-center justify-between gap-2 transition-all">
+    <div className="w-full max-w-[1320px] mx-auto px-2 sm:px-4 py-1 sm:py-2 flex flex-col gap-3 pb-36 sm:pb-28 animate-in fade-in duration-200">
+      {/* 1. FLOATING TOP HUD: Barra responsiva sem estouro lateral no mobile */}
+      <div className="sticky top-1 sm:top-2 z-30 bg-[#FBF8F3]/95 backdrop-blur-md border border-[#E2DACD] rounded-[8px] p-2 sm:px-4 sm:py-2.5 shadow-2xs flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 transition-all">
         {/* Identidade Secreta (Chip Compacto) */}
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center min-w-0 max-w-[calc(100%-82px)] sm:max-w-none order-1">
           {secretCharacter && <SecretCardBadge character={secretCharacter} />}
-        </div>
-
-        {/* Turno Central com Timer */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="flex items-center gap-1.5 bg-[#F6F2EA] border border-[#E2DACD] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-[6px]">
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                isMyTurn ? 'bg-[#B4532F] animate-pulse' : 'bg-[#6F655C]'
-              }`}
-            />
-            <span className="text-xs font-medium text-[#2B2420] hidden sm:inline truncate max-w-[150px]">
-              {isMyTurn ? 'Sua Vez' : `Vez de ${opponentName}`}
-            </span>
-          </div>
-          <TurnTimer timeLeft={timeLeft} totalTime={totalTime} isOpponent={!isMyTurn} />
         </div>
 
         {/* Botão de Histórico Deslizante com Badge */}
         <button
           type="button"
           onClick={() => setHistoryDrawerOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[6px] bg-[#F6F2EA] hover:bg-[#E2DACD]/40 border border-[#E2DACD] text-[#2B2420] font-medium text-xs transition-colors cursor-pointer shrink-0"
+          className="order-2 sm:order-3 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[6px] bg-[#F6F2EA] hover:bg-[#E2DACD]/40 border border-[#E2DACD] text-[#2B2420] font-medium text-xs transition-colors cursor-pointer shrink-0 min-h-[34px]"
           title="Ver histórico de perguntas desta partida"
         >
           <History size={13} className="text-[#B4532F]" />
           <span className="hidden sm:inline">Histórico</span>
-          <span className="text-xs text-[#6F655C] font-mono">
+          <span className="text-xs text-[#6F655C] font-mono tabular-nums">
             ({questionHistory.length})
           </span>
         </button>
+
+        {/* Turno Central com Timer (linha própria no mobile para legibilidade total) */}
+        <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-between sm:justify-center gap-2 pt-1.5 sm:pt-0 border-t border-[#E2DACD]/60 sm:border-t-0">
+          <div className="flex items-center gap-1.5 bg-[#F6F2EA] border border-[#E2DACD] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-[6px] min-w-0">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isMyTurn ? 'bg-[#B4532F] animate-pulse' : 'bg-[#6F655C]'
+              }`}
+            />
+            <span className="text-xs font-medium text-[#2B2420] truncate max-w-[170px] sm:max-w-[150px]">
+              {isMyTurn ? 'Sua vez' : `Vez de ${opponentName}`}
+            </span>
+          </div>
+          <TurnTimer timeLeft={timeLeft} totalTime={totalTime} isOpponent={!isMyTurn} />
+        </div>
       </div>
 
       {/* 2. BARRA DE STATUS DO TABULEIRO: Contadores em 1 linha + Desfazer em link */}
@@ -153,44 +153,42 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
       </div>
 
       {/* 4. BARRA DE AÇÃO INFERIOR FIXA */}
-      <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl bg-[#FBF8F3]/95 backdrop-blur-md border border-[#E2DACD] rounded-[10px] p-2 sm:p-2.5 shadow-lg flex items-center gap-2 transition-all">
+      <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1rem)] sm:w-[95%] max-w-2xl bg-[#FBF8F3]/95 backdrop-blur-md border border-[#E2DACD] rounded-[10px] p-2.5 shadow-lg flex items-center gap-2 transition-all">
         {/* Caso A: MODO CALL */}
         {isCallMode ? (
-          <div className="w-full flex items-center justify-between gap-2">
+          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-[#FFE8E0] text-[#C25E3E] flex items-center justify-center shrink-0 border border-[#FFB59A]/50">
                 <PhoneCall size={15} />
               </div>
               <div className="min-w-0 text-xs">
                 <div className="font-bold text-[#382C26] truncate">
-                  {isMyTurn ? `Sua vez de perguntar para ${opponentName} por voz` : `Vez de ${opponentName} perguntar por voz`}
+                  {isMyTurn ? `Sua vez de perguntar para ${opponentName}` : `Vez de ${opponentName} perguntar por voz`}
                 </div>
-                <div className="text-[10px] text-[#8C786E]">Modo Call • Responda apenas com SIM ou NÃO</div>
+                <div className="text-[10px] text-[#8C786E] truncate">Modo Call • Responda com SIM ou NÃO</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {isMyTurn && (
-                <>
-                  <button
-                    type="button"
-                    onClick={onOpenGuessModal}
-                    className="h-10 px-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-[#FFE8E0] hover:bg-[#FFD2C4] text-[#C25E3E] border border-[#FFB59A] transition-all cursor-pointer flex items-center gap-1"
-                  >
-                    <Trophy size={14} />
-                    <span className="hidden sm:inline">Palpite</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onPassTurn}
-                    className="h-10 px-3.5 rounded-xl bg-[#382C26] hover:bg-[#2A211C] text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1"
-                  >
-                    <span>Passar Vez</span>
-                    <ArrowRight size={13} />
-                  </button>
-                </>
-              )}
-            </div>
+            {isMyTurn && (
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={onOpenGuessModal}
+                  className="flex-1 sm:flex-none h-10 px-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-[#FFE8E0] hover:bg-[#FFD2C4] text-[#C25E3E] border border-[#FFB59A] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Trophy size={14} />
+                  <span>Palpite</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onPassTurn}
+                  className="flex-1 sm:flex-none h-10 px-3.5 rounded-xl bg-[#382C26] hover:bg-[#2A211C] text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>Passar Vez</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+            )}
           </div>
         ) : !isMyTurn ? (
           /* Caso B: MODO PADRÃO - Vez do Oponente */
@@ -242,7 +240,7 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
           </div>
         ) : currentQuestion && currentQuestion.answer !== null && currentQuestion.answer !== undefined ? (
           /* Caso D: MODO PADRÃO - Pergunta acabou de ser respondida */
-          <div className="w-full flex items-center justify-between gap-2">
+          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`px-2.5 py-1 rounded-xl font-black text-xs shrink-0 uppercase tracking-wider ${
@@ -261,19 +259,19 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 onClick={onOpenGuessModal}
-                className="h-10 px-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-[#FFE8E0] hover:bg-[#FFD2C4] text-[#C25E3E] border border-[#FFB59A] transition-all cursor-pointer flex items-center gap-1"
+                className="flex-1 sm:flex-none h-10 px-3 rounded-xl font-bold text-xs uppercase tracking-wider bg-[#FFE8E0] hover:bg-[#FFD2C4] text-[#C25E3E] border border-[#FFB59A] transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Trophy size={14} />
-                <span className="hidden sm:inline">Palpite</span>
+                <span>Palpite</span>
               </button>
               <button
                 type="button"
                 onClick={onPassTurn}
-                className="h-10 px-3.5 rounded-xl bg-[#382C26] hover:bg-[#2A211C] text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
+                className="flex-1 sm:flex-none h-10 px-3.5 rounded-xl bg-[#382C26] hover:bg-[#2A211C] text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Passar Vez</span>
                 <ArrowRight size={13} />
@@ -294,14 +292,14 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
             </button>
 
             {/* Input integrado estilo mensageiro com botão Enviar embutido na direita */}
-            <div className="relative flex-1 flex items-center bg-[#F6F2EA] border border-[#E2DACD] rounded-[6px] focus-within:border-[#2B2420] focus-within:bg-white transition-all h-10 pl-3.5 pr-1 shadow-2xs">
+            <div className="relative flex-1 min-w-0 flex items-center bg-[#F6F2EA] border border-[#E2DACD] rounded-[6px] focus-within:border-[#2B2420] focus-within:bg-white transition-all h-10 pl-3 pr-1 shadow-2xs">
               <input
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                placeholder="Faça uma pergunta de SIM ou NÃO (ex: Usa óculos? Tem barba?)..."
-                className="flex-1 h-full bg-transparent text-[#2B2420] placeholder-[#A39A90] font-sans text-xs sm:text-sm font-normal focus:outline-none pr-2"
+                placeholder="Pergunta de SIM ou NÃO..."
+                className="flex-1 min-w-0 h-full bg-transparent text-[#2B2420] placeholder-[#A39A90] font-sans text-[16px] sm:text-sm font-normal focus:outline-none pr-1.5"
               />
 
               {inputText && (
@@ -345,7 +343,7 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
           />
 
           {/* Painel da Gaveta */}
-          <div className="relative w-full max-w-md bg-[#FBF8F3] h-full shadow-2xl border-l border-[#E2DACD] p-5 flex flex-col gap-4 z-10 animate-in slide-in-from-right duration-200 text-left">
+          <div className="relative w-[92vw] max-w-md bg-[#FBF8F3] h-dvh shadow-2xl border-l border-[#E2DACD] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 z-10 animate-in slide-in-from-right duration-200 text-left">
             <div className="flex items-center justify-between pb-3 border-b border-[#E2DACD]">
               <div className="flex items-center gap-2">
                 <History size={16} className="text-[#B4532F]" />

@@ -69,7 +69,7 @@ export const CommunityDeckRow: FC<CommunityDeckRowProps> = ({
       </div>
 
       {/* Miniaturas das Cartas e Ações */}
-      <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 flex-wrap">
+      <div className="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-x-3 gap-y-2.5 shrink-0">
         {/* Faixa de Fotos das Cartas Clicável */}
         {cardList.length > 0 && (
           <div
@@ -83,12 +83,12 @@ export const CommunityDeckRow: FC<CommunityDeckRowProps> = ({
               }
             }}
             title={`Ver as ${cardList.length} caras do baralho ${deck.name}`}
-            className="flex items-center -space-x-1.5 overflow-hidden shrink-0 cursor-pointer group/thumbs outline-none focus-visible:ring-2 focus-visible:ring-[#2B2420] rounded-[6px]"
+            className="order-1 flex items-center -space-x-1.5 overflow-hidden shrink-0 cursor-pointer group/thumbs outline-none focus-visible:ring-2 focus-visible:ring-[#2B2420] rounded-[6px]"
           >
             {previewCards.map((c, i) => (
               <div
                 key={c.id || i}
-                className="w-8 h-8 rounded-[6px] cara-frame-thumb overflow-hidden bg-[#FAF6F0] shrink-0 group-hover/thumbs:opacity-95"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] cara-frame-thumb overflow-hidden bg-[#FAF6F0] shrink-0 group-hover/thumbs:opacity-95"
                 title={c.name}
               >
                 {c.imageUrl ? (
@@ -106,55 +106,58 @@ export const CommunityDeckRow: FC<CommunityDeckRowProps> = ({
               </div>
             ))}
             {remainingCount > 0 && (
-              <div className="w-8 h-8 rounded-[6px] bg-[#E2DACD]/60 text-[#2B2420] flex items-center justify-center text-[10px] font-sans font-medium shrink-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] bg-[#E2DACD]/60 text-[#2B2420] flex items-center justify-center text-[10px] font-sans font-medium shrink-0">
                 +{remainingCount}
               </div>
             )}
           </div>
         )}
 
-        {/* Ações */}
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Link explícito Ver Caras */}
-          <button
-            type="button"
-            onClick={() => onViewDeck?.(deck)}
-            className="text-xs font-sans text-[#6F655C] hover:text-[#2B2420] underline cursor-pointer transition-colors"
-          >
-            Ver caras
-          </button>
+        {/* Botão de Ação Principal: no mobile fica alinhado ao lado das miniaturas */}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onPlayDeck(deck)}
+          className="order-2 sm:order-3 shrink-0"
+        >
+          {isConfiguring ? 'Selecionar baralho' : 'Jogar'}
+        </Button>
 
-          {/* Botão de Ação Principal: Botão Secundário Forte */}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => onPlayDeck(deck)}
-          >
-            {isConfiguring ? 'Selecionar este baralho' : 'Jogar'}
-          </Button>
+        {/* Ações secundárias com wrap seguro no mobile */}
+        <div className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3 flex-wrap pt-1 sm:pt-0 border-t border-[#E2DACD]/50 sm:border-t-0">
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Link explícito Ver Caras */}
+            <button
+              type="button"
+              onClick={() => onViewDeck?.(deck)}
+              className="text-xs font-sans text-[#6F655C] hover:text-[#2B2420] underline cursor-pointer transition-colors py-1"
+            >
+              Ver caras
+            </button>
 
-          {/* Salvar / Salvo em texto */}
-          <button
-            type="button"
-            onClick={() => onToggleSaveDeck(deck)}
-            className={`text-xs font-sans underline cursor-pointer transition-colors ${
-              isSaved
-                ? 'text-[#2B2420] font-semibold'
-                : 'text-[#6F655C] hover:text-[#2B2420]'
-            }`}
-          >
-            {isSaved ? 'Salvo' : 'Salvar'}
-          </button>
+            {/* Salvar / Salvo em texto */}
+            <button
+              type="button"
+              onClick={() => onToggleSaveDeck(deck)}
+              className={`text-xs font-sans underline cursor-pointer transition-colors py-1 ${
+                isSaved
+                  ? 'text-[#2B2420] font-semibold'
+                  : 'text-[#6F655C] hover:text-[#2B2420]'
+              }`}
+            >
+              {isSaved ? 'Salvo' : 'Salvar'}
+            </button>
 
-          {/* Compartilhar em texto */}
-          <button
-            type="button"
-            onClick={() => onShareDeck(deck)}
-            className="text-xs font-sans text-[#6F655C] hover:text-[#2B2420] underline cursor-pointer transition-colors"
-          >
-            Compartilhar
-          </button>
+            {/* Compartilhar em texto */}
+            <button
+              type="button"
+              onClick={() => onShareDeck(deck)}
+              className="text-xs font-sans text-[#6F655C] hover:text-[#2B2420] underline cursor-pointer transition-colors py-1"
+            >
+              Compartilhar
+            </button>
+          </div>
 
           {/* Menu Reticências */}
           <ActionMenu

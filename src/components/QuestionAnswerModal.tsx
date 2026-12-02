@@ -50,8 +50,8 @@ export const QuestionAnswerModal: FC<QuestionAnswerModalProps> = ({
   }, [question.id, handleAnswer]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-md w-full p-6 text-center shadow-xl animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[10px] max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 text-center shadow-xl animate-in fade-in zoom-in-95 duration-150 my-auto">
         <div className="flex items-center justify-center gap-1.5 text-xs font-sans tabular-nums text-[#6F655C] mb-3">
           <Clock size={12} className={countdown <= 5 ? 'text-[#8C2E2A] animate-spin' : 'text-[#6F655C]'} />
           <span>Responder em {countdown}s</span>

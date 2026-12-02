@@ -90,11 +90,11 @@ export const CreateDeckModal: FC<CreateDeckModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-deck-modal-title"
-      className="fixed inset-0 z-50 bg-[#2B2420]/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-[#2B2420]/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
     >
       <div
         ref={modalRef}
-        className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-sm w-full p-5 sm:p-6 shadow-xl relative text-left"
+        className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-sm w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl relative text-left my-auto"
       >
         {/* Fechar */}
         <button

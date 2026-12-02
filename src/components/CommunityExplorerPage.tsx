@@ -895,7 +895,7 @@ export const CommunityExplorerPage: FC<CommunityExplorerPageProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={activeTab === 'decks' ? 'Buscar baralhos' : 'Buscar caras'}
               aria-label={activeTab === 'decks' ? 'Buscar baralhos por nome ou autor' : 'Buscar caras por nome'}
-              className="w-full pl-6 pr-6 pb-1 pt-0.5 bg-transparent border-0 border-b border-[#E2DACD] focus:border-[#2B2420] text-xs font-sans text-[#2B2420] placeholder-[#A39A90] outline-none transition-colors"
+              className="w-full pl-6 pr-6 pb-1 pt-0.5 bg-transparent border-0 border-b border-[#E2DACD] focus:border-[#2B2420] text-[16px] sm:text-xs font-sans text-[#2B2420] placeholder-[#A39A90] outline-none transition-colors"
             />
             {searchQuery && (
               <button

@@ -148,25 +148,25 @@ export const PublicLobbiesPage: FC<PublicLobbiesPageProps> = ({
                   </div>
 
                   <div className="flex items-center gap-3 my-2">
-                    <div className="w-12 h-12 rounded-xl bg-[#FFE8E0] text-[#C25E3E] flex items-center justify-center font-bold text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-[#FFE8E0] text-[#C25E3E] flex items-center justify-center font-bold text-lg shrink-0">
                       {room.host_name.charAt(0).toUpperCase()}
                     </div>
-                    <div className="truncate">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-base text-[#382C26] truncate">
                         Sala de {room.host_name}
                       </h3>
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[#8C786E] mt-0.5">
-                        <span className="font-sans font-medium text-[#776156] bg-[#FAF6F0] px-2 py-0.5 rounded-lg border border-[#E8E0D8]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#8C786E] mt-0.5">
+                        <span className="font-sans font-medium text-[#776156] bg-[#FAF6F0] px-2 py-0.5 rounded-lg border border-[#E8E0D8] shrink-0">
                           #{room.room_code}
                         </span>
-                        <span>•</span>
-                        <span>{deckTitle}</span>
+                        <span className="hidden xs:inline">•</span>
+                        <span className="truncate max-w-full">{deckTitle}</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E8E0D8] flex items-center justify-between">
+                <div className="pt-3 border-t border-[#E8E0D8] flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-[#776156] flex items-center gap-1.5">
                     <Sparkles size={14} className="text-[#C25E3E]" />
                     <span>{cardCount} Cartas</span>

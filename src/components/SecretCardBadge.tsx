@@ -17,7 +17,7 @@ export const SecretCardBadge: FC<SecretCardBadgeProps> = ({ character }) => {
   };
 
   return (
-    <div className="bg-[#F6F2EA] border border-[#E2DACD] rounded-[6px] p-1 sm:px-2.5 sm:py-1 flex items-center gap-1.5 sm:gap-2.5 max-w-fit">
+    <div className="bg-[#F6F2EA] border border-[#E2DACD] rounded-[6px] p-1 sm:px-2.5 sm:py-1 flex items-center gap-1.5 sm:gap-2.5 max-w-full min-w-0">
       <div className="relative shrink-0">
         {showSecret ? (
           <Avatar character={character} className="w-7 h-7 sm:w-8 sm:h-8 rounded-[4px] border border-[#E2DACD] object-cover" />
@@ -32,7 +32,7 @@ export const SecretCardBadge: FC<SecretCardBadgeProps> = ({ character }) => {
         <span className="text-[10px] text-[#6F655C] font-medium leading-none">
           Você é:
         </span>
-        <span className="text-xs sm:text-sm font-sans font-medium text-[#2B2420] truncate max-w-[90px] sm:max-w-[140px] leading-tight mt-0.5">
+        <span className="text-xs sm:text-sm font-sans font-medium text-[#2B2420] truncate max-w-[115px] sm:max-w-[140px] leading-tight mt-0.5">
           {showSecret ? character.name : '••••••••'}
         </span>
       </div>

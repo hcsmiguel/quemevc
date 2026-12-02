@@ -41,7 +41,7 @@ export const GuessModal: FC<GuessModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-2xl w-full max-h-[90vh] flex flex-col p-5 sm:p-7 shadow-xl animate-in zoom-in-95 duration-150 my-auto text-left">
+      <div className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-2xl w-full max-h-[90dvh] flex flex-col p-4 sm:p-7 shadow-xl animate-in zoom-in-95 duration-150 my-auto text-left">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-[#E2DACD] pb-3 mb-4">
           <div>

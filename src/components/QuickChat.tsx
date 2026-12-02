@@ -135,7 +135,7 @@ export const QuickChat: FC<QuickChatProps> = ({
   return (
     <aside
       aria-label="Chat da partida"
-      className="fixed bottom-[68px] right-3 min-[920px]:bottom-4 min-[920px]:right-4 z-40 flex flex-col items-end pointer-events-none"
+      className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-3 min-[920px]:bottom-4 min-[920px]:right-4 z-40 flex flex-col items-end pointer-events-none"
     >
       {/* Anúncio acessível para leitores de tela */}
       <span className="sr-only" aria-live="polite">
@@ -179,7 +179,7 @@ export const QuickChat: FC<QuickChatProps> = ({
 
       {/* Painel Histórico do Chat Completo */}
       {isOpen && (
-        <div className="bg-white border border-[#E8E0D8] rounded-3xl w-72 sm:w-80 shadow-2xl p-3.5 sm:p-4 mb-2 flex flex-col gap-2.5 animate-in zoom-in-95 pointer-events-auto">
+        <div className="bg-white border border-[#E8E0D8] rounded-3xl w-[calc(100vw-1.5rem)] max-w-[320px] shadow-2xl p-3.5 sm:p-4 mb-2 flex flex-col gap-2.5 animate-in zoom-in-95 pointer-events-auto">
           {/* Header do Histórico */}
           <div className="flex items-center justify-between border-b border-[#E8E0D8] pb-2">
             <span className="text-xs font-bold text-[#382C26] uppercase tracking-wider">
@@ -245,7 +245,7 @@ export const QuickChat: FC<QuickChatProps> = ({
               maxLength={60}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend(inputText)}
-              className="flex-1 bg-[#FAF6F0] border border-[#E8E0D8] text-[#382C26] placeholder-[#8C786E] text-xs rounded-xl px-3 py-2 focus:outline-none focus:bg-white focus:border-[#C25E3E]"
+              className="flex-1 min-w-0 bg-[#FAF6F0] border border-[#E8E0D8] text-[#382C26] placeholder-[#8C786E] text-[16px] sm:text-xs rounded-xl px-3 py-2 focus:outline-none focus:bg-white focus:border-[#C25E3E]"
             />
             <button
               type="button"

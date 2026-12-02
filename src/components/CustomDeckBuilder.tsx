@@ -465,7 +465,7 @@ export const CustomDeckBuilder: FC<CustomDeckBuilderProps> = ({
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 sm:pb-32 text-left relative">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-36 sm:pb-32 text-left relative">
       {/* 1. RASCUNHO RECUPERADO (UMA LINHA DE TEXTO SIMPLES) */}
       {restoredFromDraft && (
         <div className="flex items-center justify-between text-xs font-sans text-[#6F655C] mb-4 pb-2 border-b border-[#E2DACD]/60">
@@ -633,7 +633,7 @@ export const CustomDeckBuilder: FC<CustomDeckBuilderProps> = ({
             </p>
 
             {/* Ações da barra */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleClearAll}

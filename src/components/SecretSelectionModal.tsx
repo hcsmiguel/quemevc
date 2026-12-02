@@ -59,7 +59,7 @@ export const SecretSelectionModal: FC<SecretSelectionModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="secret-modal-title"
-        className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-4xl w-full max-h-[90vh] flex flex-col p-5 sm:p-7 shadow-[0_16px_36px_-8px_rgba(43,36,32,0.12)] animate-in zoom-in-95 duration-150 my-auto text-left"
+        className="bg-[#FBF8F3] border border-[#E2DACD] rounded-[12px] max-w-4xl w-full max-h-[90dvh] flex flex-col p-4 sm:p-7 shadow-[0_16px_36px_-8px_rgba(43,36,32,0.12)] animate-in zoom-in-95 duration-150 my-auto text-left"
       >
         {/* Cabeçalho */}
         <div className="pb-4 mb-4 border-b border-[#E2DACD]">
