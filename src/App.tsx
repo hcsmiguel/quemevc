@@ -37,9 +37,8 @@ import { OpponentLeftModal } from './components/OpponentLeftModal';
 import { PasswordPromptModal } from './components/PasswordPromptModal';
 import { Footer } from './components/Footer';
 import { LegalModal, type LegalTab } from './components/LegalModal';
-import { Volume2, VolumeX, User as UserIcon, LogOut, AlertTriangle, RotateCcw, Clock, Shield } from 'lucide-react';
+import { Volume2, VolumeX, User as UserIcon, LogOut, AlertTriangle, RotateCcw, Shield } from 'lucide-react';
 import type { SavedDeck } from './services/auth';
-import { MatchDesignSandbox } from './components/redesign/MatchDesignSandbox';
 import { MatchDesignB } from './components/redesign/MatchDesignB';
 import { AdminLayout } from './components/admin/AdminLayout';
 
@@ -157,7 +156,6 @@ export function App() {
   // Estados do Tabuleiro e Ações (Requisitos E e F)
   const [cardStatuses, setCardStatuses] = useState<Record<string, CardStatus>>({});
   const [undoStack, setUndoStack] = useState<UndoAction[]>([]);
-  const [targetCharacter, setTargetCharacter] = useState<Character | null>(null);
 
   // Personagens Secretos
   const [mySecretCharacter, setMySecretCharacter] = useState<Character | null>(null);
@@ -246,33 +244,6 @@ export function App() {
   const turnStartTimeRef = useRef<number>(Date.now());
   turnStartTimeRef.current = turnStartTime;
   const [turnTimeLeft, setTurnTimeLeft] = useState<number>(TURN_DURATION_SECONDS);
-
-  // PONTO 1.b: Sincronização fluida do Timer no Cabeçalho ao rolar a tela
-  const [isQuestionControlVisible, setIsQuestionControlVisible] = useState(true);
-  const questionControlAnchorRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (phase !== 'PLAYING') {
-      setIsQuestionControlVisible(true);
-      return;
-    }
-
-    const target = questionControlAnchorRef.current;
-    if (!target) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsQuestionControlVisible(entry.isIntersecting);
-      },
-      {
-        root: null,
-        threshold: 0.05,
-      }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [phase]);
 
   const toggleSound = () => {
     sounds.enabled = !soundEnabled;
@@ -462,11 +433,8 @@ export function App() {
         setReconnectSecondsLeft(0);
         sounds.playWin();
       } else {
-        localStorage.removeItem('cara_reconnect_session');
         localStorage.removeItem('cara_active_session');
-    localStorage.removeItem('cara_reconnect_session');
-    setReconnectSession(null);
-    setReconnectSecondsLeft(0);
+        localStorage.removeItem('cara_reconnect_session');
         setReconnectSession(null);
         setReconnectSecondsLeft(0);
         sounds.playWrong();
@@ -486,9 +454,6 @@ export function App() {
       network.finishRoom(reconnectSession.roomCode);
     }
     localStorage.removeItem('cara_active_session');
-    localStorage.removeItem('cara_reconnect_session');
-    setReconnectSession(null);
-    setReconnectSecondsLeft(0);
     localStorage.removeItem('cara_reconnect_session');
     setReconnectSession(null);
     setReconnectSecondsLeft(0);
@@ -526,9 +491,6 @@ export function App() {
           setReconnectSecondsLeft(remaining);
         } else {
           localStorage.removeItem('cara_active_session');
-    localStorage.removeItem('cara_reconnect_session');
-    setReconnectSession(null);
-    setReconnectSecondsLeft(0);
           localStorage.removeItem('cara_reconnect_session');
           setReconnectSession(null);
           setReconnectSecondsLeft(0);
@@ -567,10 +529,9 @@ export function App() {
         const expiresAt = session.expiresAt || (session.disconnectedAt ? session.disconnectedAt + 180000 : Date.now() + 180000);
         if (Date.now() > expiresAt) {
           localStorage.removeItem('cara_active_session');
-    localStorage.removeItem('cara_reconnect_session');
-    setReconnectSession(null);
-    setReconnectSecondsLeft(0);
           localStorage.removeItem('cara_reconnect_session');
+          setReconnectSession(null);
+          setReconnectSecondsLeft(0);
           return;
         }
 
@@ -710,10 +671,11 @@ export function App() {
     setQuestionToAnswer(null);
     setUndoStack([]);
     setCardStatuses({});
-    setTargetCharacter(null);
     setMySecretCharacter(null);
+    mySecretRef.current = null;
     setOpponentSecretCharacter(null);
     setOpponentReady(false);
+    opponentReadyRef.current = false;
     setGameOverResult(null);
     setWrongGuessAlert(null);
     setRematchRequestedByMe(false);
@@ -912,7 +874,7 @@ export function App() {
         case 'ASK_QUESTION': {
           sounds.playQuestion();
           const q: Question = {
-            id: 'q_' + Date.now(),
+            id: msg.payload?.id || 'q_' + Date.now(),
             senderId: msg.senderId,
             senderName: msg.senderName,
             text: msg.payload.text,
@@ -929,11 +891,12 @@ export function App() {
 
         case 'ANSWER_QUESTION': {
           sounds.playAnswer(msg.payload.answer);
+          const qId = msg.payload?.questionId;
           setCurrentQuestion((prev) =>
             prev ? { ...prev, answer: msg.payload.answer } : null
           );
           setQuestionHistory((prev) =>
-            prev.map((q, idx) => (idx === 0 ? { ...q, answer: msg.payload.answer } : q))
+            prev.map((q, idx) => ((qId ? q.id === qId : idx === 0) ? { ...q, answer: msg.payload.answer } : q))
           );
           const tStart = msg.payload?.turnStartTime || Date.now();
           setTurnStartTime(tStart);
@@ -955,21 +918,14 @@ export function App() {
         // ERRO 2 RESOLVIDO: Tratar quando o oponente faz um palpite
         case 'MAKE_GUESS': {
           const guessedId = msg.payload.characterId;
-          const guesserSecret = msg.payload.guesserSecretCharacter;
           const mySecret = mySecretRef.current;
           if (mySecret) {
             if (mySecret.id === guessedId) {
-              // 1. O oponente acertou! Guarda o personagem secreto do oponente
-              if (guesserSecret) {
-                setOpponentSecretCharacter(guesserSecret);
-              }
-
               network.send('GUESS_RESULT', {
                 correct: true,
                 winnerId: msg.senderId,
                 winnerName: msg.senderName,
                 secretCharacter: mySecret,
-                guesserSecretCharacter: guesserSecret,
               });
 
               // 2. Atualizar no Supabase que a partida acabou
@@ -1009,6 +965,11 @@ export function App() {
         case 'GUESS_RESULT': {
           if (msg.payload.correct) {
             const winnerIsMe = msg.payload.winnerId === network.playerId;
+            if (winnerIsMe && mySecretRef.current) {
+              network.send('REVEAL_SECRET', {
+                secretCharacter: mySecretRef.current,
+              });
+            }
             setGameOverResult({
               isWinner: winnerIsMe,
               winnerName: msg.payload.winnerName,
@@ -1036,8 +997,15 @@ export function App() {
             setTimeout(() => setWrongGuessAlert(null), 5000);
 
             if (msg.payload.guesserId === network.playerId) {
-              handlePassTurn();
+              handlePassTurnRef.current();
             }
+          }
+          break;
+        }
+
+        case 'REVEAL_SECRET': {
+          if (msg.payload?.secretCharacter) {
+            setOpponentSecretCharacter(msg.payload.secretCharacter);
           }
           break;
         }
@@ -1049,13 +1017,13 @@ export function App() {
           setRematchRequestedByOpponent(true);
           if (rematchRequestedByMeRef.current) {
             network.send('START_REMATCH', {});
-            startRematch();
+            startRematchRef.current();
           }
           break;
         }
 
         case 'START_REMATCH': {
-          startRematch();
+          startRematchRef.current();
           break;
         }
 
@@ -1145,15 +1113,13 @@ export function App() {
       ...lastAction.previousStates,
     }));
 
-    if (targetCharacter && lastAction.newStates[targetCharacter.id] === 'target') {
-      setTargetCharacter(null);
-    }
   };
 
   // ERRO 1: Ao enviar pergunta, sincroniza imediatamente no banco e bloqueia novas perguntas
   const handleAskQuestion = (text: string, traitKey?: any, traitValue?: any) => {
+    const qId = 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const q: Question = {
-      id: 'q_' + Date.now(),
+      id: qId,
       senderId: network.playerId,
       senderName: playerName,
       text,
@@ -1164,7 +1130,7 @@ export function App() {
     };
     setCurrentQuestion(q);
     setQuestionHistory((prev) => [q, ...prev]);
-    network.send('ASK_QUESTION', { text, traitKey, traitValue });
+    network.send('ASK_QUESTION', { id: qId, text, traitKey, traitValue });
     network.syncRoomState({ current_question: q });
   };
 
@@ -1172,10 +1138,14 @@ export function App() {
     if (!questionToAnswer) return;
     const answeredQ = { ...questionToAnswer, answer: ans };
     const tStart = Date.now();
-    network.send('ANSWER_QUESTION', { answer: ans, turnStartTime: tStart });
+    network.send('ANSWER_QUESTION', {
+      questionId: questionToAnswer.id,
+      answer: ans,
+      turnStartTime: tStart,
+    });
     setCurrentQuestion(answeredQ);
     setQuestionHistory((prev) =>
-      prev.map((q, idx) => (idx === 0 ? answeredQ : q))
+      prev.map((q) => (q.id === questionToAnswer.id ? answeredQ : q))
     );
     setQuestionToAnswer(null);
     setTurnStartTime(tStart);
@@ -1197,6 +1167,8 @@ export function App() {
     setTurnTimeLeft(TURN_DURATION_SECONDS);
     network.syncRoomState({ current_turn: nextPlayer, current_question: null });
   };
+  const handlePassTurnRef = useRef(handlePassTurn);
+  handlePassTurnRef.current = handlePassTurn;
 
   const handleConfirmGuess = (guessedChar: Character) => {
     // PONTO 7: Só pode chutar durante o seu próprio turno
@@ -1205,11 +1177,9 @@ export function App() {
       return;
     }
     setGuessModalOpen(false);
-    setTargetCharacter(null);
     network.send('MAKE_GUESS', {
       characterId: guessedChar.id,
       characterName: guessedChar.name,
-      guesserSecretCharacter: mySecretRef.current,
     });
   };
 
@@ -1223,12 +1193,14 @@ export function App() {
     setQuestionHistory([]);
     setChatMessages([]);
     setUndoStack([]);
-    setTargetCharacter(null);
     setMySecretCharacter(null);
+    mySecretRef.current = null;
     setOpponentSecretCharacter(null);
     setOpponentReady(false);
+    opponentReadyRef.current = false;
     setCurrentQuestion(null);
     setQuestionToAnswer(null);
+    setCurrentTurnPlayerId('');
     setGameOverResult(null);
     setWrongGuessAlert(null);
     hasStartedGameRef.current = false;
@@ -1240,15 +1212,14 @@ export function App() {
     setRematchRequestedByMe(false);
     setRematchRequestedByOpponent(false);
     resetForRematch();
-    const targetOpp = opponentIdRef.current || opponentId || network.opponentId;
-    const firstTurn = (targetOpp && Math.random() < 0.5) ? network.playerId : (targetOpp || network.playerId);
-    setCurrentTurnPlayerId(firstTurn);
     network.syncRoomState({
       status: 'choosing',
-      current_turn: firstTurn,
+      current_turn: null,
       current_question: null,
     });
   };
+  const startRematchRef = useRef(startRematch);
+  startRematchRef.current = startRematch;
 
   // PONTO 3: Temporizador para cada turno (60s) - Apenas para jogos tradicionais com pergunta (não no Modo Call)
   useEffect(() => {
@@ -1270,7 +1241,7 @@ export function App() {
         if (currentTurnPlayerId === network.playerId) {
           // Sou eu: tempo esgotado, passa a vez automaticamente!
           sounds.playWrong();
-          handlePassTurn();
+          handlePassTurnRef.current();
         }
       }
     }, 1000);
@@ -1452,19 +1423,6 @@ export function App() {
 
   const isMyTurn = currentTurnPlayerId === network.playerId;
 
-  // Renderizar SandBox de Redesign da Partida (/partida-design/*)
-  if (currentPath.startsWith('/partida-design')) {
-    return (
-      <MatchDesignSandbox
-        onExitSandbox={() => {
-          window.history.pushState(null, '', '/');
-          setCurrentPath('/');
-          setPhase('LOBBY');
-        }}
-      />
-    );
-  }
-
   // Renderizar Painel de Administrador (/painel-admin) - Estritamente Restrito a Administradores
   if (currentPath === '/painel-admin' || phase === 'ADMIN_PANEL') {
     return (
@@ -1568,36 +1526,6 @@ export function App() {
                     <span className="text-rose-600 font-black truncate max-w-[36px] sm:max-w-[90px]">{opponentName}</span>
                   </div>
                 </div>
-
-                {/* PONTO 1.b: Timer Fluido que aparece no cabeçalho quando o painel de turno sai da visão (apenas fora do Modo Call) */}
-                {!roomConfig.isCallMode && (() => {
-                  const isUrgent = turnTimeLeft <= 10;
-                  const minutes = Math.floor(turnTimeLeft / 60);
-                  const seconds = turnTimeLeft % 60;
-                  const formattedHeaderTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-                  return (
-                    <div
-                      onClick={() => {
-                        questionControlAnchorRef.current?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      title="Tempo restante deste turno (clique para rolar até o controle)"
-                      className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl border text-xs font-sans font-black tabular-nums tracking-tight transition-all duration-300 ease-out cursor-pointer select-none shrink-0 shadow-sm ${
-                        !isQuestionControlVisible
-                          ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-                          : 'opacity-0 -translate-y-2 scale-90 pointer-events-none max-w-0 px-0 overflow-hidden border-0 m-0'
-                      } ${
-                        isUrgent
-                          ? 'bg-rose-100 text-rose-700 border-rose-300 animate-pulse ring-2 ring-rose-200'
-                          : !isMyTurn
-                          ? 'bg-slate-100 text-slate-700 border-slate-200'
-                          : 'bg-sky-50 text-sky-800 border-sky-200'
-                      }`}
-                    >
-                      <Clock size={13} className={isUrgent ? 'text-rose-600 animate-spin' : !isMyTurn ? 'text-slate-500' : 'text-sky-600'} />
-                      <span className="font-black tracking-tight">{formattedHeaderTime}</span>
-                    </div>
-                  );
-                })()}
               </div>
             )}
 
@@ -1676,8 +1604,9 @@ export function App() {
       {/* Conteúdo Principal (Container Alinhado com o Header) */}
       <main className={`flex-1 w-full mx-auto px-2 sm:px-4 md:px-6 py-2 sm:py-4 flex flex-col ${phase === 'PLAYING' ? 'max-w-[1360px]' : 'max-w-6xl'}`}>
         {wrongGuessAlert && (
-          <div className="mb-4 bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 text-center text-sm font-extrabold text-rose-800 shadow-sm animate-bounce">
-            ⚠️ {wrongGuessAlert}
+          <div className="mb-4 bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 text-center text-sm font-extrabold text-rose-800 shadow-sm animate-bounce flex items-center justify-center gap-2">
+            <AlertTriangle size={16} className="shrink-0" />
+            <span>{wrongGuessAlert}</span>
           </div>
         )}
 

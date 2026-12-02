@@ -135,7 +135,7 @@ export const QuickChat: FC<QuickChatProps> = ({
   return (
     <aside
       aria-label="Chat da partida"
-      className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 flex flex-col items-end pointer-events-none"
+      className="fixed bottom-[68px] right-3 min-[920px]:bottom-4 min-[920px]:right-4 z-40 flex flex-col items-end pointer-events-none"
     >
       {/* Anúncio acessível para leitores de tela */}
       <span className="sr-only" aria-live="polite">

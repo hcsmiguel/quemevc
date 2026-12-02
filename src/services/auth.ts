@@ -1,4 +1,4 @@
-import { supabase, hashPassword } from './supabase';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
 import type { Character } from '../types/game';
 import { MOCK_90_CHARACTERS } from '../components/redesign/mockData';
 
@@ -96,12 +96,14 @@ class AuthService {
           provider = 'discord';
         }
 
-        const name = 
+        const isSyntheticEmail = Boolean(u.email?.endsWith('@users.tanacara.internal'));
+        const name =
+          meta.username ||
           meta.custom_claims?.global_name ||
-          meta.full_name || 
-          meta.name || 
-          meta.preferred_username || 
-          u.email?.split('@')[0] || 
+          meta.full_name ||
+          meta.name ||
+          meta.preferred_username ||
+          (!isSyntheticEmail ? u.email?.split('@')[0] : undefined) ||
           'Jogador';
 
         const avatar = meta.avatar_url || meta.picture || undefined;
@@ -109,7 +111,7 @@ class AuthService {
         const appUser: AppUser = {
           id: u.id,
           username: name,
-          email: u.email,
+          email: isSyntheticEmail ? undefined : u.email,
           avatarUrl: avatar,
           provider,
           created_at: u.created_at || new Date().toISOString(),
@@ -277,34 +279,28 @@ class AuthService {
         }
       }
 
-      let isAdmin = !error && !!data?.is_admin;
-      if (!isAdmin && this.currentUser?.is_admin && error) {
-        // Se houve erro de rede/RLS transitório, preserva o status de admin se já validado anteriormente
-        isAdmin = true;
-      }
+      const isAdmin = !error && !!data?.is_admin;
 
-      if (isAdmin) {
-        if (!this.currentUser && data) {
-          const appUser: AppUser = {
-            id: data.id,
-            username: data.username,
-            email: data.email,
-            avatarUrl: data.avatar_url,
-            provider: data.provider || 'discord',
-            created_at: data.created_at,
-            is_admin: true,
-            is_banned: false,
-          };
-          this.setCurrentUser(appUser);
-        } else if (this.currentUser && this.currentUser.is_admin !== isAdmin) {
-          this.currentUser.is_admin = isAdmin;
-          localStorage.setItem('cara_auth_user', JSON.stringify(this.currentUser));
-          this.notifyListeners();
-        }
+      if (isAdmin && !this.currentUser && data) {
+        const appUser: AppUser = {
+          id: data.id,
+          username: data.username,
+          email: data.email,
+          avatarUrl: data.avatar_url,
+          provider: data.provider || 'discord',
+          created_at: data.created_at,
+          is_admin: true,
+          is_banned: false,
+        };
+        this.setCurrentUser(appUser);
+      } else if (this.currentUser && Boolean(this.currentUser.is_admin) !== isAdmin) {
+        this.currentUser.is_admin = isAdmin;
+        localStorage.setItem('cara_auth_user', JSON.stringify(this.currentUser));
+        this.notifyListeners();
       }
       return isAdmin;
     } catch {
-      return Boolean(this.currentUser?.is_admin);
+      return false;
     }
   }
 
@@ -335,71 +331,73 @@ class AuthService {
     if (error) throw error;
   }
 
-  // Login tradicional por Usuário e Senha (via RPC Seguro com SECURITY DEFINER)
-  public async register(username: string, password: string): Promise<AppUser> {
-    const cleanUser = username.trim();
-    if (cleanUser.length < 3) {
-      throw new Error('O nome de usuário deve ter pelo menos 3 caracteres.');
-    }
-    if (password.length < 4) {
-      throw new Error('A senha deve ter pelo menos 4 caracteres.');
-    }
-
-    const passwordHash = await hashPassword(password);
-
-    const { data, error } = await supabase.rpc('register_app_user', {
-      p_username: cleanUser,
-      p_password_hash: passwordHash,
+  private async callAuthEdgeFunction(
+    action: 'register' | 'login',
+    username: string,
+    password: string
+  ): Promise<AppUser> {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/auth-username`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ action, username, password }),
     });
 
-    if (error || !data || (Array.isArray(data) && data.length === 0)) {
-      throw new Error(error?.message || 'Erro ao criar conta.');
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.user) {
+      throw new Error(payload?.error || 'Erro ao processar autenticação.');
     }
 
-    const userRecord = Array.isArray(data) ? data[0] : data;
+    if (payload.session?.access_token && payload.session?.refresh_token) {
+      await supabase.auth.setSession({
+        access_token: payload.session.access_token,
+        refresh_token: payload.session.refresh_token,
+      });
+    }
 
+    const u = payload.user;
     const user: AppUser = {
-      id: userRecord.id,
-      username: userRecord.username,
-      provider: 'email',
-      created_at: userRecord.created_at,
+      id: u.id,
+      username: u.username,
+      email: u.email || undefined,
+      avatarUrl: u.avatar_url || undefined,
+      provider: u.provider || 'email',
+      is_admin: !!u.is_admin,
+      is_banned: !!u.is_banned,
+      created_at: u.created_at || new Date().toISOString(),
     };
 
     this.setCurrentUser(user);
     return user;
   }
 
+  // Cadastro tradicional por Usuário e Senha (Edge Function com sessão Supabase JWT real)
+  public async register(username: string, password: string): Promise<AppUser> {
+    const cleanUser = username.trim();
+    if (cleanUser.length < 3 || cleanUser.length > 24) {
+      throw new Error('O nome de usuário deve ter entre 3 e 24 caracteres.');
+    }
+    if (password.length < 4 || password.length > 72) {
+      throw new Error('A senha deve ter entre 4 e 72 caracteres.');
+    }
+
+    return this.callAuthEdgeFunction('register', cleanUser, password);
+  }
+
+  // Login tradicional por Usuário e Senha (Edge Function com migração transparente e JWT)
   public async login(username: string, password: string): Promise<AppUser> {
     const cleanUser = username.trim();
     if (!cleanUser) {
       throw new Error('Digite o nome de usuário.');
     }
-    const passwordHash = await hashPassword(password);
-
-    const { data, error } = await supabase.rpc('authenticate_app_user', {
-      p_username: cleanUser,
-      p_password_hash: passwordHash,
-    });
-
-    if (error) {
-      throw new Error('Erro ao processar autenticação.');
+    if (!password) {
+      throw new Error('Digite a senha.');
     }
 
-    if (!data || !Array.isArray(data) || data.length === 0) {
-      throw new Error('Usuário não encontrado ou senha incorreta.');
-    }
-
-    const userRecord = data[0];
-
-    const user: AppUser = {
-      id: userRecord.id,
-      username: userRecord.username,
-      provider: 'email',
-      created_at: userRecord.created_at,
-    };
-
-    this.setCurrentUser(user);
-    return user;
+    return this.callAuthEdgeFunction('login', cleanUser, password);
   }
 
   public async logout(): Promise<void> {

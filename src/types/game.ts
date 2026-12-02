@@ -28,7 +28,7 @@ export interface Character {
   eyeHex?: string;
 }
 
-export type CardStatus = 'normal' | 'suspect' | 'discard' | 'target';
+export type CardStatus = 'normal' | 'discard';
 
 export type GameMode = 'standard' | 'custom';
 export type DifficultyCount = number;
@@ -93,6 +93,7 @@ export interface NetworkMessage {
     | 'PASS_TURN' 
     | 'MAKE_GUESS' 
     | 'GUESS_RESULT' 
+    | 'REVEAL_SECRET'
     | 'REMATCH' 
     | 'REQUEST_REMATCH'
     | 'START_REMATCH'

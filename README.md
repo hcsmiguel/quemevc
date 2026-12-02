@@ -1,78 +1,29 @@
-# 🔍 Tá na Cara! - Jogo Web Multiplayer (2 Jogadores)
+# Tá na Cara!
 
-Um jogo web inspirado no clássico jogo de tabuleiro de adivinhação (**Tá na Cara!**), desenvolvido especificamente para jogar online entre dois computadores em tempo real.
+Jogo multiplayer online de dedução em tempo real inspirado no clássico *Cara a Cara*, desenvolvido com React, TypeScript, Vite, Tailwind CSS e Supabase.
 
----
+## Funcionalidades
 
-## 🌟 Principais Recursos
+- **Multiplayer em tempo real (2 jogadores):** Salas públicas ou privadas com código de acesso e senha opcional, sincronizadas via Supabase Realtime Broadcast + PostgreSQL.
+- **Modos de partida:**
+  - **Modo Chat:** Perguntas e respostas estruturadas no app com cronômetro de turno configurável.
+  - **Modo Call (Voz / Vídeo):** Tabuleiro sincronizado sem bloqueio de perguntas, ideal para jogar em chamada no Discord/WhatsApp/Meet.
+- **Baralhos Oficiais e da Comunidade:**
+  - Baralho padrão em `public/standard-faces/`, baralhos em destaque e catálogo comunitário (15 a 90 cartas).
+  - Editor e recorte de rostos personalizado com envio para Supabase Storage e detecção de duplicatas por hash SHA-256.
+- **Contas, Favoritos e Moderação:** Login por usuário/senha (Edge Function + Supabase Auth) ou OAuth (Google/Discord), histórico de partidas, sistema de denúncias e painel administrativo.
 
-1. **Privacidade Total de Tela**:
-   - Cada jogador joga na sua própria tela / computador.
-   - O seu tabuleiro de cartas abaixadas é **100% privado** — o oponente **NÃO** vê quais cartas você eliminou.
-   - O seu personagem secreto fica visível apenas para você (com opção de ocultar com 1 clique se a pessoa passar por perto).
-2. **Multiplayer em Tempo Real Sem Configuração (Zero-Config)**:
-   - Funciona direto no **Vercel** sem precisar de banco de dados, conta em terceiros ou variáveis de ambiente.
-   - Comunicação via WebSockets TLS seguros com salas isoladas por código (ex: `AMOR-7842`).
-   - Botão para copiar o link da partida diretamente: a outra pessoa só clica no link e já entra na sala!
-3. **Mecânicas Fiéis ao Jogo Clássico**:
-   - Grade com **24 personagens diversos** e expressivos desenhados em vetor SVG puro.
-   - Efeito físico de tombar as cartas com som tátil de plástico (*Web Audio API* sintetizado).
-   - Menu com perguntas rápidas categorizadas (*"Usa óculos?"*, *"Tem barba?"*, *"Cabelo loiro?"*, etc.) ou campo de pergunta livre.
-   - O jogador que recebe a pergunta clica em **SIM** ou **NÃO** com auxílio visual das características do seu personagem para nunca responder errado sem querer.
-   - **Palpite Final de Vitória**: arrisque adivinhar quem é o oponente para vencer imediatamente!
-   - Chuva de confetes com fanfarra triunfante na vitória e revelação de ambos os personagens secretos.
-   - Botão de revanche rápida para emendar várias partidas seguidas.
-   - Chat rápido e reações de emojis flutuantes.
+## Tecnologias
 
----
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React
+- **Backend / Realtime:** Supabase (Auth, Realtime Channels, PostgreSQL + RLS, Edge Functions, Storage)
+- **Deploy:** Vercel (CSP e headers de segurança em `vercel.json`)
 
-## 🚀 Como Testar Localmente (Agora Mesmo!)
+## Scripts
 
-1. No terminal do projeto, execute:
-   ```bash
-   npm run dev
-   ```
-2. Abra `http://localhost:5173` no navegador.
-3. Para simular os dois computadores:
-   - Abra uma aba normal (digite seu nome, ex: **Miguel**, e clique em **Criar Sala**).
-   - Abra uma aba anônima (digite o nome dela, ex: **Amor**, e entre com o código da sala gerado).
-4. Ambos escolhem seus personagens secretos e jogam!
-
----
-
-## ☁️ Como Subir no Vercel
-
-Como o projeto é construído com **Vite + React**, ele já está 100% pronto para o Vercel:
-
-### Opção 1: Via GitHub (Recomendado)
-1. Crie um repositório no seu GitHub e suba esta pasta:
-   ```bash
-   git init
-   git add .
-   git commit -m "feat: Cara a Cara Multiplayer para 2 jogadores"
-   git remote add origin https://github.com/SEU-USUARIO/cara-a-cara.git
-   git push -u origin main
-   ```
-2. Acesse [vercel.com](https://vercel.com) e clique em **Add New Project**.
-3. Importe o repositório. O Vercel detectará automaticamente o framework Vite.
-4. Clique em **Deploy**! Em menos de 1 minuto o site estará no ar com link público HTTPS.
-
-### Opção 2: Via Vercel CLI
-1. Instale o CLI caso não tenha: `npm install -g vercel`
-2. No diretório do projeto, execute:
-   ```bash
-   vercel
-   ```
-3. Pressione Enter nas opções padrão.
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-- **React 19 + TypeScript**
-- **Vite** (Build ultra-rápido)
-- **Tailwind CSS** (Design moderno responsivo)
-- **Lucide React** (Ícones)
-- **Web Audio API** (Efeitos sonoros nativos sem arquivos externos)
-- **MQTT over WebSockets TLS** (Rede em tempo real sem servidor dedicado)
-- **Canvas-Confetti** (Animação de vitória)
+```bash
+npm install
+npm run dev      # Servidor de desenvolvimento em http://localhost:5173
+npm run build    # Type-check + build de produção
+npm run lint     # Verificação com oxlint
+```

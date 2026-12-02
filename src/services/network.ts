@@ -1,4 +1,7 @@
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY, hashPassword } from './supabase';
+
+const SAFE_ROOM_COLUMNS =
+  'room_code, host_id, host_name, guest_id, guest_name, config, status, current_turn, current_question, created_at, updated_at, is_secret, disconnected_player_id, disconnect_expires_at';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { NetworkMessage, RoomConfig, Question } from '../types/game';
 
@@ -39,11 +42,15 @@ export class NetworkService {
   public isHost: boolean = false;
 
   constructor() {
-    let savedId = localStorage.getItem('cara_player_tab_id') || sessionStorage.getItem('cara_player_tab_id');
+    let savedId: string | null = null;
+    try {
+      savedId = sessionStorage.getItem('cara_player_tab_id');
+    } catch {
+      savedId = null;
+    }
     if (!savedId) {
       savedId = 'usr_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
       try {
-        localStorage.setItem('cara_player_tab_id', savedId);
         sessionStorage.setItem('cara_player_tab_id', savedId);
       } catch {
         // ignore
@@ -93,7 +100,10 @@ export class NetworkService {
     }
 
     const isSecret = Boolean(config.isSecret);
-    const password = config.password ? String(config.password).trim() : null;
+    const rawPassword = config.password ? String(config.password).trim() : null;
+    const hashedPassword = rawPassword ? await hashPassword(rawPassword) : null;
+    const safeConfig: RoomConfig = { ...config };
+    delete safeConfig.password;
 
     const { data, error } = await supabase
       .from('game_rooms')
@@ -101,15 +111,15 @@ export class NetworkService {
         room_code: this.roomCode,
         host_id: this.playerId,
         host_name: this.playerName,
-        config,
+        config: safeConfig,
         status: 'waiting',
         current_turn: this.playerId,
         current_question: null,
         is_secret: isSecret,
-        password: password,
+        password: hashedPassword,
         updated_at: new Date().toISOString(),
       })
-      .select('*')
+      .select(SAFE_ROOM_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -147,7 +157,7 @@ export class NetworkService {
 
     const { data: room, error: fetchError } = await supabase
       .from('game_rooms')
-      .select('*')
+      .select(SAFE_ROOM_COLUMNS)
       .eq('room_code', this.roomCode)
       .maybeSingle();
 
@@ -224,15 +234,20 @@ export class NetworkService {
       throw new Error('Esta sala já está em andamento (dois jogadores já estão na partida).');
     }
 
-    // Verificação de Senha para Salas Secretas
+    // Verificação de Senha no Servidor para Salas Secretas
     if (room.is_secret) {
       if (!passwordInput) {
         const err: any = new Error('Esta sala é secreta e requer uma senha numérica para entrar.');
         err.requiresPassword = true;
         throw err;
       }
-      if (passwordInput.trim() !== String(room.password || '').trim()) {
-        throw new Error('Senha incorreta! Digite a senha numérica correta desta sala secreta.');
+      const pwdHash = await hashPassword(passwordInput.trim());
+      const { data: verifyRes, error: verifyErr } = await supabase.rpc('verify_and_join_game_room', {
+        p_room_code: this.roomCode,
+        p_password_hash: pwdHash,
+      });
+      if (verifyErr || !verifyRes?.ok) {
+        throw new Error(verifyRes?.error || 'Senha incorreta! Digite a senha numérica correta desta sala secreta.');
       }
     }
 
@@ -248,7 +263,7 @@ export class NetworkService {
       .eq('room_code', this.roomCode)
       .eq('status', 'waiting')
       .is('guest_id', null)
-      .select('*')
+      .select(SAFE_ROOM_COLUMNS)
       .maybeSingle();
 
     if (updateError || !updatedRoom) {
@@ -280,7 +295,7 @@ export class NetworkService {
 
     const { data, error } = await supabase
       .from('game_rooms')
-      .select('*')
+      .select(SAFE_ROOM_COLUMNS)
       .eq('status', 'waiting')
       .eq('is_secret', false)
       .gte('created_at', tenMinutesAgo)
@@ -318,7 +333,7 @@ export class NetworkService {
 
     const { data: room } = await supabase
       .from('game_rooms')
-      .select('*')
+      .select(SAFE_ROOM_COLUMNS)
       .eq('room_code', this.roomCode)
       .maybeSingle();
 
@@ -421,7 +436,7 @@ export class NetworkService {
 
       const { data: room, error } = await supabase
         .from('game_rooms')
-        .select('*')
+        .select(SAFE_ROOM_COLUMNS)
         .eq('room_code', this.roomCode)
         .maybeSingle();
 

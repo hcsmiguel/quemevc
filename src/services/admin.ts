@@ -721,22 +721,17 @@ export class AdminService {
   }
 
   /**
-   * Atualiza a lista e a ordenação dos destaques da Home
+   * Atualiza a lista e a ordenação dos destaques da Home (transação atômica via RPC)
    */
   public async setFeaturedDecks(deckIdsInOrder: string[]): Promise<boolean> {
     try {
-      // 1. Desmarcar todos os outros baralhos como destaque
-      await supabase
-        .from('saved_decks')
-        .update({ is_featured: false, featured_order: 0 })
-        .not('id', 'in', `(${deckIdsInOrder.join(',') || '00000000-0000-0000-0000-000000000000'})`);
+      const { error: rpcError } = await supabase.rpc('set_featured_decks_atomic', {
+        p_deck_ids: deckIdsInOrder,
+      });
 
-      // 2. Marcar cada um com sua respectiva ordem (1-based)
-      for (let i = 0; i < deckIdsInOrder.length; i++) {
-        await supabase
-          .from('saved_decks')
-          .update({ is_featured: true, featured_order: i + 1 })
-          .eq('id', deckIdsInOrder[i]);
+      if (rpcError) {
+        console.error('Erro na RPC set_featured_decks_atomic:', rpcError);
+        return false;
       }
 
       await this.logAction(

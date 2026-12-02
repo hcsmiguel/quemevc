@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useRef, useCallback, type FC } from 'react';
 import type { Question, Character } from '../types/game';
 import { sounds } from '../utils/sound';
 import { Clock } from 'lucide-react';
@@ -11,35 +11,43 @@ interface QuestionAnswerModalProps {
   onAnswer: (answer: boolean) => void;
 }
 
+const ANSWER_TIMEOUT_SECONDS = 30;
+
 export const QuestionAnswerModal: FC<QuestionAnswerModalProps> = ({
   question,
   mySecretCharacter,
   onAnswer,
 }) => {
-  const [countdown, setCountdown] = useState(30);
-
-  const handleAnswer = (ans: boolean) => {
-    sounds.playAnswer(ans);
-    onAnswer(ans);
-  };
+  const [countdown, setCountdown] = useState(ANSWER_TIMEOUT_SECONDS);
+  const answeredRef = useRef(false);
+  const onAnswerRef = useRef(onAnswer);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          let autoAns = false;
-          if (question.traitKey && mySecretCharacter.traits) {
-            autoAns = Boolean(mySecretCharacter.traits[question.traitKey]);
-          }
-          handleAnswer(autoAns);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [question, mySecretCharacter]);
+    onAnswerRef.current = onAnswer;
+  }, [onAnswer]);
+
+  const handleAnswer = useCallback((ans: boolean) => {
+    if (answeredRef.current) return;
+    answeredRef.current = true;
+    sounds.playAnswer(ans);
+    onAnswerRef.current(ans);
+  }, []);
+
+  useEffect(() => {
+    answeredRef.current = false;
+    const deadline = Date.now() + ANSWER_TIMEOUT_SECONDS * 1000;
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setCountdown(remaining);
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+        handleAnswer(false);
+      }
+    }, 250);
+
+    return () => window.clearInterval(timer);
+  }, [question.id, handleAnswer]);
 
   return (
     <div className="fixed inset-0 z-50 bg-[#2B2420]/60 backdrop-blur-xs flex items-center justify-center p-4">

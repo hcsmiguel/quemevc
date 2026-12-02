@@ -625,10 +625,11 @@ export const ImageCropperModal: FC<ImageCropperModalProps> = ({
         continue;
       }
 
-      // Upload normal para o Supabase Storage
+      // Upload normal para o Supabase Storage (organizado por usuário autenticado quando logado)
       let publicUrl = '';
       try {
-        const filePath = `room_${roomCode}/face_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const folderPrefix = currentUser ? `user_${currentUser.id}` : `room_${roomCode}`;
+        const filePath = `${folderPrefix}/face_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
         const { data, error } = await supabase.storage
           .from('custom_faces')
           .upload(filePath, item.canvasBlob, { contentType: 'image/jpeg' });
