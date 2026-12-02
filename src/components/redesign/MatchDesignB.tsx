@@ -145,6 +145,7 @@ export const MatchDesignB: FC<MatchDesignBProps> = ({
               key={char.id}
               character={char}
               status={cardStatuses[char.id] || 'normal'}
+              deckSize={deck.length}
               onCardClick={onCardClick}
             />
           ))}

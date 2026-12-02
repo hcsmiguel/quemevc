@@ -8,6 +8,7 @@ interface CardProps {
   status: CardStatus;
   onCardClick: (character: Character) => void;
   disabled?: boolean;
+  deckSize?: number;
 }
 
 const CardComponent: FC<CardProps> = ({
@@ -15,10 +16,12 @@ const CardComponent: FC<CardProps> = ({
   status,
   onCardClick,
   disabled = false,
+  deckSize,
 }) => {
   const isDown = status === 'discard';
   const displayName = getCardDisplayName(character);
   const fullName = character.name || displayName;
+  const isDenseBoard = (deckSize ?? 90) > 30;
 
   const handleClick = () => {
     if (disabled) return;
@@ -64,16 +67,12 @@ const CardComponent: FC<CardProps> = ({
         )}
       </div>
 
-      {/* Nome da Carta: Nome Completo (máx 20 caracteres), quebra em até 2 linhas sem cortar */}
-      <div className="w-full min-h-[2.4em] flex items-center justify-center text-center px-0.5">
+      {/* Nome da Carta: Opção B — tamanho proporcional à densidade do baralho com quebra natural em até 2 linhas */}
+      <div className="w-full min-h-[2.6em] flex items-center justify-center text-center px-0.5">
         <span
-          className={`font-sans font-medium leading-[1.18] line-clamp-2 transition-colors duration-150 ${
-            isDown ? 'text-[#A39A90]' : 'text-[#2B2420]'
-          }`}
-          style={{
-            fontSize: displayName.length > 14 ? '10px' : displayName.length > 9 ? '11px' : '12px',
-            wordBreak: 'break-word',
-          }}
+          className={`w-full font-sans font-medium leading-[1.2] line-clamp-2 break-words transition-colors duration-150 ${
+            isDenseBoard ? 'text-xs sm:text-[13px]' : 'text-[13px] sm:text-sm'
+          } ${isDown ? 'text-[#A39A90]' : 'text-[#2B2420]'}`}
         >
           {displayName}
         </span>
@@ -86,6 +85,7 @@ export const Card = memo(CardComponent, (prev, next) => {
   return (
     prev.status === next.status &&
     prev.disabled === next.disabled &&
+    prev.deckSize === next.deckSize &&
     prev.character.id === next.character.id &&
     prev.character.name === next.character.name &&
     prev.character.nickname === next.character.nickname &&

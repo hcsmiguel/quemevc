@@ -30,7 +30,9 @@ import { DeckDetailsPage } from './components/DeckDetailsPage';
 import {
   applyDeckToDraft,
   isChoiceMode,
+  resetConfigDraft,
 } from './services/configDraft';
+import { TAMANHO_MAXIMO_BARALHO } from './constants/deck';
 import { OpponentLeftModal } from './components/OpponentLeftModal';
 import { PasswordPromptModal } from './components/PasswordPromptModal';
 import { Footer } from './components/Footer';
@@ -118,13 +120,16 @@ export function App() {
 
   // Baralho e Construtor
   const [roomConfig, setRoomConfig] = useState<RoomConfig>({
-    mode: 'standard',
-    cardCount: 15,
+    mode: 'custom',
+    cardCount: TAMANHO_MAXIMO_BARALHO,
+    deckName: '',
+    customCards: undefined,
   });
-  const [activeDeck, setActiveDeck] = useState<Character[]>(() => getDeckByDifficulty(30));
+  const [activeDeck, setActiveDeck] = useState<Character[]>([]);
   const [isBuildingDeck, setIsBuildingDeck] = useState(false);
   const [deckTargetCount, setDeckTargetCount] = useState<DifficultyCount>(30);
   const [isConfiguringRoom, setIsConfiguringRoom] = useState(false);
+  const [homeResetSignal, setHomeResetSignal] = useState(0);
 
   // Modal quando oponente abandona (Ponto 2)
   const [opponentLeftData, setOpponentLeftData] = useState<{
@@ -717,6 +722,7 @@ export function App() {
 
     try {
       if (host) {
+        setIsConfiguringRoom(false);
         setRoomConfig(config);
         const deck = getDeckByDifficulty(config.cardCount, config.customCards);
         setActiveDeck(deck);
@@ -1310,32 +1316,32 @@ export function App() {
       return;
     }
 
-    if (waitingForPlayer) {
+    if (waitingForPlayer || phase === 'GAME_OVER') {
       handleExitToLobby();
       return;
     }
 
-    if (isBuildingDeck) {
-      setIsBuildingDeck(false);
-      setEditingDeck(null);
-      setPhase('LOBBY');
-      return;
-    }
-
-    if (phase === 'PROFILE' || phase === 'PUBLIC_LOBBIES' || phase === 'CREATE_LOBBY' || phase === 'COMMUNITY' || phase === 'ADMIN_PANEL') {
-      setPhase('LOBBY');
-      return;
-    }
-
-    if (phase === 'GAME_OVER') {
-      handleExitToLobby();
-      return;
-    }
-
+    setIsBuildingDeck(false);
+    setEditingDeck(null);
+    resetConfigDraft();
+    setRoomConfig({
+      mode: 'custom',
+      cardCount: TAMANHO_MAXIMO_BARALHO,
+      deckName: '',
+      customCards: undefined,
+    });
+    setActiveDeck([]);
     setPhase('LOBBY');
     setWaitingForPlayer(false);
     setIsConfiguringRoom(false);
     setRoomCode('');
+    setHomeResetSignal((prev) => prev + 1);
+
+    if (window.location.pathname !== '/' || window.location.search) {
+      window.history.pushState(null, '', '/');
+      setCurrentPath('/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // PONTO 1: Abandonar partida e voltar ao menu principal
@@ -1353,10 +1359,24 @@ export function App() {
     localStorage.removeItem('cara_reconnect_session');
     setReconnectSession(null);
     setReconnectSecondsLeft(0);
+    resetConfigDraft();
+    setRoomConfig({
+      mode: 'custom',
+      cardCount: TAMANHO_MAXIMO_BARALHO,
+      deckName: '',
+      customCards: undefined,
+    });
+    setActiveDeck([]);
     setPhase('LOBBY');
     setWaitingForPlayer(false);
     setIsConfiguringRoom(false);
     setRoomCode('');
+    setHomeResetSignal((prev) => prev + 1);
+    if (window.location.pathname !== '/' || window.location.search) {
+      window.history.pushState(null, '', '/');
+      setCurrentPath('/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     // PROBLEMA 2 RESOLVIDO: Limpar histórico ao voltar ao Lobby
     setQuestionHistory([]);
     setChatMessages([]);
@@ -1451,6 +1471,7 @@ export function App() {
       <AdminLayout
         currentUser={currentUser}
         onBackToGame={() => {
+          setIsConfiguringRoom(false);
           window.history.pushState(null, '', '/');
           setCurrentPath('/');
           setPhase('LOBBY');
@@ -1473,10 +1494,12 @@ export function App() {
       <header className="border-b border-[#E2DACD] bg-[#F6F2EA]/95 backdrop-blur-md sticky top-0 z-30 transition-colors">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <span
+            <button
+              type="button"
               onClick={handleNavigateToMainMenu}
-              className="flex items-center cursor-pointer select-none shrink-0"
-              title="Clique para voltar ao menu principal"
+              aria-label="Voltar para a tela principal"
+              className="flex items-center cursor-pointer select-none shrink-0 bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B2420] rounded-[6px]"
+              title="Clique para voltar à tela principal"
             >
               <img
                 src="/logo-icon.svg"
@@ -1488,7 +1511,7 @@ export function App() {
                 alt="Tá na Cara!"
                 className="hidden sm:block h-8 sm:h-9 w-auto object-contain hover:opacity-90 transition-opacity"
               />
-            </span>
+            </button>
             {/* Botão de Reconectar no Canto Superior Esquerdo ao lado do Logo / Tag */}
             {reconnectSession && reconnectSecondsLeft > 0 && phase !== 'PLAYING' && phase !== 'CHOOSING_SECRET' && (
               <button
@@ -1701,8 +1724,31 @@ export function App() {
               network.syncRoomState({ config: newConfig });
             }}
             isConfiguringRoom={isConfiguringRoom}
-            onStartConfiguringRoom={() => setIsConfiguringRoom(true)}
-            onCancelConfiguringRoom={() => setIsConfiguringRoom(false)}
+            homeResetSignal={homeResetSignal}
+            onStartConfiguringRoom={(resetDeck = false) => {
+              if (resetDeck) {
+                resetConfigDraft();
+                setRoomConfig({
+                  mode: 'custom',
+                  cardCount: TAMANHO_MAXIMO_BARALHO,
+                  deckName: '',
+                  customCards: undefined,
+                });
+                setActiveDeck([]);
+              }
+              setIsConfiguringRoom(true);
+            }}
+            onCancelConfiguringRoom={() => {
+              resetConfigDraft();
+              setRoomConfig({
+                mode: 'custom',
+                cardCount: TAMANHO_MAXIMO_BARALHO,
+                deckName: '',
+                customCards: undefined,
+              });
+              setActiveDeck([]);
+              setIsConfiguringRoom(false);
+            }}
           />
         </div>
 
@@ -1758,15 +1804,16 @@ export function App() {
               }
 
               // Seleciona o baralho recém-criado e volta para a tela de Configurar Partida
+              const finalDeckCount = (customCards.length || deckTargetCount) as DifficultyCount;
               const updatedConfig: RoomConfig = {
                 ...roomConfig,
                 mode: 'custom',
-                cardCount: deckTargetCount,
+                cardCount: finalDeckCount,
                 deckName: customDeckName || 'Baralho Personalizado',
                 customCards,
               };
               setRoomConfig(updatedConfig);
-              const syncedDeck = getDeckByDifficulty(deckTargetCount, customCards);
+              const syncedDeck = getDeckByDifficulty(finalDeckCount, customCards);
               setActiveDeck(syncedDeck);
               setIsConfiguringRoom(true);
               setPhase('LOBBY');

@@ -20,7 +20,7 @@ export interface RoomConfigDraft {
 
 const DEFAULT_DRAFT: RoomConfigDraft = {
   deckId: undefined,
-  deckName: 'Aleatório #1',
+  deckName: '',
   cardCount: TAMANHO_MAXIMO_BARALHO,
   customCards: undefined,
   isCallMode: false,

@@ -105,11 +105,19 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           {/* Lado Esquerdo: Identidade Oficial do Painel */}
           <div className="flex items-center gap-3">
-            <img
-              src="/logo-horizontal.svg"
-              alt="Tá na Cara!"
-              className="h-7 w-auto object-contain"
-            />
+            <button
+              type="button"
+              onClick={onBackToGame}
+              aria-label="Voltar para a tela principal"
+              title="Clique para voltar à tela principal"
+              className="flex items-center cursor-pointer select-none bg-transparent border-0 p-0 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2B2420] rounded-[6px]"
+            >
+              <img
+                src="/logo-horizontal.svg"
+                alt="Tá na Cara!"
+                className="h-7 w-auto object-contain"
+              />
+            </button>
             <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F0EAE1] text-[#786B62] border border-[#E2DACD]">
               Gestão
             </span>

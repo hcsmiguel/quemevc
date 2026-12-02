@@ -13,7 +13,8 @@ import {
 import { sounds } from '../utils/sound';
 import { network } from '../services/network';
 import type { DifficultyCount, RoomConfig, Character } from '../types/game';
-import { auth, type AppUser, type SavedDeck } from '../services/auth';
+import type { AppUser, SavedDeck } from '../services/auth';
+import { getProfileDecks } from '../services/dataAdapter';
 import { supabase } from '../services/supabase';
 import { MOCK_90_CHARACTERS } from './redesign/mockData';
 import { Button } from './ui/Button';
@@ -29,6 +30,7 @@ import {
   setChoiceMode,
 } from '../services/configDraft';
 import {
+  TAMANHO_MINIMO_BARALHO,
   TAMANHO_MAXIMO_BARALHO,
   getMatchCardCountOptions,
 } from '../constants/deck';
@@ -56,7 +58,8 @@ interface LobbyProps {
   roomConfig?: RoomConfig;
   onUpdateConfig?: (newConfig: RoomConfig) => void;
   isConfiguringRoom?: boolean;
-  onStartConfiguringRoom?: () => void;
+  homeResetSignal?: number;
+  onStartConfiguringRoom?: (resetDeck?: boolean) => void;
   onCancelConfiguringRoom?: () => void;
 }
 
@@ -94,6 +97,7 @@ export const Lobby: FC<LobbyProps> = ({
   onDismissReconnect,
   roomConfig,
   isConfiguringRoom: propIsConfiguringRoom,
+  homeResetSignal = 0,
   onStartConfiguringRoom,
   onCancelConfiguringRoom,
 }) => {
@@ -129,8 +133,16 @@ export const Lobby: FC<LobbyProps> = ({
 
   const initialDraft = getConfigDraft();
 
-  const [hostDeckName, setHostDeckName] = useState(() => (roomConfig?.deckName && roomConfig.deckName !== 'Turma do Clássico') ? roomConfig.deckName : (initialDraft.deckName || 'Aleatório #1'));
-  const [hostCardCount, setHostCardCount] = useState<DifficultyCount>(() => (roomConfig?.cardCount as DifficultyCount) || initialDraft.cardCount || 30);
+  const [hostDeckName, setHostDeckName] = useState(() => {
+    if (roomConfig?.deckName && roomConfig.deckName !== 'Turma do Clássico' && roomConfig?.customCards && roomConfig.customCards.length > 0) {
+      return roomConfig.deckName;
+    }
+    if (initialDraft.deckName && initialDraft.customCards && initialDraft.customCards.length > 0) {
+      return initialDraft.deckName;
+    }
+    return '';
+  });
+  const [hostCardCount, setHostCardCount] = useState<DifficultyCount>(() => (roomConfig?.cardCount as DifficultyCount) || initialDraft.cardCount || TAMANHO_MAXIMO_BARALHO);
   const [hostCustomCards, setHostCustomCards] = useState<Character[]>(() => {
     if (initialDraft.customCards && initialDraft.customCards.length > 0) {
       return initialDraft.customCards;
@@ -138,7 +150,7 @@ export const Lobby: FC<LobbyProps> = ({
     if (roomConfig?.customCards && roomConfig.customCards.length > 0) {
       return roomConfig.customCards;
     }
-    return MOCK_90_CHARACTERS.slice(0, 30);
+    return [];
   });
   const [hostIsCallMode, setHostIsCallMode] = useState(() => initialDraft.isCallMode !== undefined ? initialDraft.isCallMode : Boolean(roomConfig?.isCallMode));
   const [hostHasPassword, setHostHasPassword] = useState(() => initialDraft.hasPassword || false);
@@ -147,12 +159,14 @@ export const Lobby: FC<LobbyProps> = ({
   const [hostPasswordError, setHostPasswordError] = useState<string | null>(null);
   const [cardCountAdjustNotice, setCardCountAdjustNotice] = useState<string | null>(null);
 
+  const hasSelectedDeck = Boolean(hostDeckName.trim() && hostCustomCards && hostCustomCards.length > 0);
+
   // Sincronizar rascunho em memória a cada alteração nas opções de configuração
   useEffect(() => {
     updateConfigDraft({
       deckName: hostDeckName,
       cardCount: hostCardCount,
-      customCards: hostCustomCards,
+      customCards: hostCustomCards.length > 0 ? hostCustomCards : undefined,
       isCallMode: hostIsCallMode,
       hasPassword: hostHasPassword,
       password: hostPassword,
@@ -160,7 +174,7 @@ export const Lobby: FC<LobbyProps> = ({
   }, [hostDeckName, hostCardCount, hostCustomCards, hostIsCallMode, hostHasPassword, hostPassword]);
 
   // Quantidade máxima de cartas disponíveis no baralho selecionado
-  const maxDeckCards = hostCustomCards && hostCustomCards.length > 0 ? hostCustomCards.length : TAMANHO_MAXIMO_BARALHO;
+  const maxDeckCards = hasSelectedDeck ? hostCustomCards.length : TAMANHO_MAXIMO_BARALHO;
 
   // Opções dinâmicas de quantidade de cartas para a partida
   const matchOptions = useMemo(() => {
@@ -169,6 +183,7 @@ export const Lobby: FC<LobbyProps> = ({
 
   // Ajuste automático se a quantidade selecionada não for mais uma opção válida
   useEffect(() => {
+    if (!hasSelectedDeck) return;
     const isCurrentValid = matchOptions.some((opt) => opt.value === hostCardCount);
     if (!isCurrentValid && matchOptions.length > 0) {
       const highestOption = matchOptions[matchOptions.length - 1];
@@ -178,16 +193,17 @@ export const Lobby: FC<LobbyProps> = ({
         `Quantidade ajustada para ${highestOption?.label || highestValid} devido ao tamanho do baralho.`
       );
     }
-  }, [matchOptions, hostCardCount, maxDeckCards]);
+  }, [hasSelectedDeck, matchOptions, hostCardCount, maxDeckCards]);
 
   const selectDeck = (deck: SavedDeck) => {
+    const hadSelectedDeck = hasSelectedDeck;
     const deckCards = deck.cards || [];
     const deckTotal = deckCards.length || deck.card_count || TAMANHO_MAXIMO_BARALHO;
     setHostDeckName(deck.name);
     setHostCustomCards(deckCards);
 
     const options = getMatchCardCountOptions(deckTotal);
-    const isCurrentValid = options.some((opt) => opt.value === hostCardCount);
+    const isCurrentValid = hadSelectedDeck && options.some((opt) => opt.value === hostCardCount);
 
     if (isCurrentValid) {
       setCardCountAdjustNotice(null);
@@ -195,9 +211,13 @@ export const Lobby: FC<LobbyProps> = ({
       const highestOption = options[options.length - 1];
       const highestValid = highestOption?.value || deckTotal;
       setHostCardCount(highestValid);
-      setCardCountAdjustNotice(
-        `Quantidade ajustada para ${highestOption?.label || highestValid} devido ao tamanho do baralho.`
-      );
+      if (hadSelectedDeck) {
+        setCardCountAdjustNotice(
+          `Quantidade ajustada para ${highestOption?.label || highestValid} devido ao tamanho do baralho.`
+        );
+      } else {
+        setCardCountAdjustNotice(null);
+      }
     }
   };
 
@@ -232,17 +252,20 @@ export const Lobby: FC<LobbyProps> = ({
     fetchFeatured();
   }, []);
 
-  // Sincronizar regras caso sejam alteradas externamente (ex.: selecionado na comunidade)
+  // Sincronizar regras caso sejam alteradas externamente (ex.: selecionado na comunidade ou reset)
   useEffect(() => {
     if (roomConfig) {
-      if (roomConfig.deckName && roomConfig.deckName !== 'Turma do Clássico') {
+      if (roomConfig.deckName && roomConfig.deckName !== 'Turma do Clássico' && roomConfig.customCards && roomConfig.customCards.length > 0) {
         setHostDeckName(roomConfig.deckName);
+        setHostCustomCards(roomConfig.customCards);
+        setShowDeckPicker(false);
+        setCardCountAdjustNotice(null);
+      } else {
+        setHostDeckName('');
+        setHostCustomCards([]);
       }
       if (roomConfig.cardCount) {
         setHostCardCount(roomConfig.cardCount as DifficultyCount);
-      }
-      if (roomConfig.customCards && roomConfig.customCards.length > 0) {
-        setHostCustomCards(roomConfig.customCards);
       }
       if (roomConfig.isCallMode !== undefined) {
         setHostIsCallMode(Boolean(roomConfig.isCallMode));
@@ -250,12 +273,32 @@ export const Lobby: FC<LobbyProps> = ({
     }
   }, [roomConfig]);
 
-  // Carregar baralhos do usuário ao abrir o seletor
+  // Carregar baralhos próprios e salvos do usuário ao abrir configuração ou seletor
   useEffect(() => {
-    if (currentUser?.id && showDeckPicker) {
-      auth.getUserSavedDecks(currentUser.id).then(setMySavedDecks).catch(() => {});
+    if (!currentUser?.id) {
+      setMySavedDecks([]);
+      return;
     }
-  }, [currentUser, showDeckPicker]);
+    if (showDeckPicker || (isConfiguring && !hasSelectedDeck)) {
+      getProfileDecks(currentUser.id, currentUser.username)
+        .then((items) => {
+          const valid = items
+            .filter((d) => d.status === 'active' && d.cards && d.cards.length >= TAMANHO_MINIMO_BARALHO)
+            .map((d) => ({
+              id: d.id,
+              user_id: currentUser.id,
+              name: d.name,
+              card_count: d.cardCount,
+              cards: d.cards,
+              created_at: d.createdAt,
+              is_public: d.isPublic,
+              author_name: d.authorName,
+            }));
+          setMySavedDecks(valid);
+        })
+        .catch(() => {});
+    }
+  }, [currentUser, showDeckPicker, isConfiguring, hasSelectedDeck]);
 
   // Sincronizar nome de usuário
   useEffect(() => {
@@ -276,21 +319,40 @@ export const Lobby: FC<LobbyProps> = ({
     }
   }, []);
 
-  const handleStartConfiguring = () => {
+  // Limpar estados locais de entrada/convite ao retornar para a tela principal pela logo
+  useEffect(() => {
+    if (!homeResetSignal) return;
+    setGuestRoomCode(null);
+    setGuestRequiresPassword(false);
+    setGuestPassword('');
+    setGuestPasswordError(null);
+    setShowCodeDrawer(false);
+    setShowDeckPicker(false);
+  }, [homeResetSignal]);
+
+  const handleStartConfiguring = (preserveSelectedDeck = false) => {
     sounds.playClick();
+    if (!preserveSelectedDeck) {
+      resetConfigDraft();
+      setHostDeckName('');
+      setHostCustomCards([]);
+      setHostCardCount(TAMANHO_MAXIMO_BARALHO);
+      setCardCountAdjustNotice(null);
+      setShowDeckPicker(false);
+    }
     setLocalIsConfiguring(true);
     if (onStartConfiguringRoom) {
-      onStartConfiguringRoom();
-    }
-    if (!hostDeckName || hostDeckName === 'Turma do Clássico') {
-      setHostDeckName('Aleatório #1');
-      setHostCustomCards(MOCK_90_CHARACTERS.slice(0, hostCardCount));
+      onStartConfiguringRoom(!preserveSelectedDeck);
     }
   };
 
   const handleCancelConfiguring = () => {
     sounds.playClick();
     resetConfigDraft();
+    setHostDeckName('');
+    setHostCustomCards([]);
+    setHostCardCount(TAMANHO_MAXIMO_BARALHO);
+    setCardCountAdjustNotice(null);
     setLocalIsConfiguring(false);
     if (onCancelConfiguringRoom) {
       onCancelConfiguringRoom();
@@ -299,6 +361,10 @@ export const Lobby: FC<LobbyProps> = ({
   };
 
   const handleCreateAndLaunchRoom = async () => {
+    if (!hasSelectedDeck) {
+      return;
+    }
+
     if (hostHasPassword && hostPassword.trim().length < 4) {
       setHostPasswordError('A senha precisa ter pelo menos 4 caracteres.');
       sounds.playWrong();
@@ -311,15 +377,12 @@ export const Lobby: FC<LobbyProps> = ({
 
     const isSecret = hostHasPassword && hostPassword.trim().length >= 4;
     const pwd = isSecret ? hostPassword.trim() : undefined;
-    const finalCards = hostCustomCards && hostCustomCards.length > 0 
-      ? hostCustomCards.slice(0, hostCardCount) 
-      : MOCK_90_CHARACTERS.slice(0, hostCardCount);
-    const finalDeckName = hostDeckName || 'Aleatório #1';
+    const finalCards = hostCustomCards.slice(0, hostCardCount);
+    const finalDeckName = hostDeckName.trim();
 
     try {
       const code = await network.generateUniqueRoomCode();
       resetConfigDraft();
-      if (onCancelConfiguringRoom) onCancelConfiguringRoom();
       setLocalIsConfiguring(false);
       onJoinRoom(code, playerName, true, {
         mode: 'custom',
@@ -333,7 +396,6 @@ export const Lobby: FC<LobbyProps> = ({
     } catch {
       const randomCode = Math.floor(100000 + Math.random() * 900000).toString();
       resetConfigDraft();
-      if (onCancelConfiguringRoom) onCancelConfiguringRoom();
       setLocalIsConfiguring(false);
       onJoinRoom(randomCode, playerName, true, {
         mode: 'custom',
@@ -616,32 +678,34 @@ export const Lobby: FC<LobbyProps> = ({
         <div className="space-y-6">
           {/* 1. Baralho da Partida */}
           <div className="border-b border-[#E2DACD] pb-5">
-            <span className="text-xs font-medium text-[#6F655C] uppercase tracking-wider block mb-2">
+            <span className="text-xs font-medium text-[#6F655C] uppercase tracking-wider block mb-2.5">
               Baralho da partida
             </span>
 
-            <div className="flex items-baseline justify-between gap-4">
-              <div className="min-w-0">
-                <span className="font-serif text-xl text-[#2B2420] font-normal block truncate">
-                  {hostDeckName || 'Aleatório #1'}
-                </span>
-                <span className="text-xs text-[#6F655C] block mt-0.5">
-                  {hostCardCount} cartas no jogo
-                </span>
+            {hasSelectedDeck && (
+              <div className="flex items-baseline justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="font-serif text-xl text-[#2B2420] font-normal block truncate">
+                    {hostDeckName}
+                  </span>
+                  <span className="text-xs text-[#6F655C] block mt-0.5">
+                    {hostCardCount} cartas no jogo
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDeckPicker(!showDeckPicker)}
+                  className="text-sm font-semibold text-[#B4532F] hover:text-[#984323] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0"
+                >
+                  {showDeckPicker ? 'Fechar' : 'Trocar'}
+                </button>
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setShowDeckPicker(!showDeckPicker)}
-                className="text-sm font-semibold text-[#B4532F] hover:text-[#984323] hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0"
-              >
-                {showDeckPicker ? 'Fechar' : 'Trocar'}
-              </button>
-            </div>
-
-            {/* Menu expandido de escolha de baralho */}
-            {showDeckPicker && (
-              <div className="mt-4 pt-4 border-t border-[#E2DACD] space-y-3 animate-in fade-in duration-150">
+            {/* Escolha de baralho: aberta diretamente enquanto nenhum baralho estiver selecionado, ou ao clicar em Trocar */}
+            {(!hasSelectedDeck || showDeckPicker) && (
+              <div className={`${hasSelectedDeck ? 'mt-4 pt-4 border-t border-[#E2DACD]' : ''} space-y-3 animate-in fade-in duration-150`}>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     type="button"
@@ -663,7 +727,7 @@ export const Lobby: FC<LobbyProps> = ({
                     type="button"
                     onClick={() => {
                       sounds.playClick();
-                      onOpenDeckBuilder?.(hostCardCount);
+                      onOpenDeckBuilder?.(hasSelectedDeck ? hostCardCount : 30);
                     }}
                     className="flex-1 p-3 text-left border border-[#E2DACD] rounded-[6px] bg-[#FBF8F3] hover:bg-white hover:border-[#2B2420] transition-colors cursor-pointer"
                   >
@@ -690,7 +754,7 @@ export const Lobby: FC<LobbyProps> = ({
                             selectDeck(deck);
                             setShowDeckPicker(false);
                           }}
-                          className="p-2.5 rounded-[6px] border border-[#E2DACD] bg-[#FBF8F3] hover:bg-white flex items-center justify-between text-xs cursor-pointer transition-colors"
+                          className="p-2.5 rounded-[6px] border border-[#E2DACD] bg-[#FBF8F3] hover:bg-white hover:border-[#2B2420] flex items-center justify-between text-xs cursor-pointer transition-colors"
                         >
                           <span className="font-medium text-[#2B2420] truncate">{deck.name}</span>
                           <span className="text-[#6F655C] shrink-0">{deck.card_count || deck.cards?.length} cartas</span>
@@ -703,38 +767,37 @@ export const Lobby: FC<LobbyProps> = ({
             )}
           </div>
 
-          {/* 2. Quantidade de Cartas (com compatibilidade com o tamanho do baralho) */}
-          <div className="border-b border-[#E2DACD] pb-5">
-            <span className="text-xs font-medium text-[#6F655C] uppercase tracking-wider block mb-2.5">
-              Quantidade de cartas
-            </span>
-            <SegmentedControl
-              className="w-full"
-              options={matchOptions.map((opt) => ({
-                value: opt.value,
-                label: opt.label,
-              }))}
-              value={hostCardCount}
-              onChange={(count) => {
-                sounds.playClick();
-                setCardCountAdjustNotice(null);
-                setHostCardCount(count as DifficultyCount);
-                if (!hostCustomCards || hostCustomCards.length === 0) {
-                  setHostCustomCards(MOCK_90_CHARACTERS.slice(0, count));
-                }
-              }}
-            />
-            {cardCountAdjustNotice && (
-              <p className="text-xs text-[#B4532F] font-sans mt-2">
-                {cardCountAdjustNotice}
-              </p>
-            )}
-            {maxDeckCards < TAMANHO_MAXIMO_BARALHO && !cardCountAdjustNotice && (
-              <p className="text-xs text-[#6F655C] font-sans mt-2">
-                Este baralho tem {maxDeckCards} cartas.
-              </p>
-            )}
-          </div>
+          {/* 2. Quantidade de Cartas (com compatibilidade com o tamanho do baralho selecionado) */}
+          {hasSelectedDeck && (
+            <div className="border-b border-[#E2DACD] pb-5">
+              <span className="text-xs font-medium text-[#6F655C] uppercase tracking-wider block mb-2.5">
+                Quantidade de cartas
+              </span>
+              <SegmentedControl
+                className="w-full"
+                options={matchOptions.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+                value={hostCardCount}
+                onChange={(count) => {
+                  sounds.playClick();
+                  setCardCountAdjustNotice(null);
+                  setHostCardCount(count as DifficultyCount);
+                }}
+              />
+              {cardCountAdjustNotice && (
+                <p className="text-xs text-[#B4532F] font-sans mt-2">
+                  {cardCountAdjustNotice}
+                </p>
+              )}
+              {maxDeckCards < TAMANHO_MAXIMO_BARALHO && !cardCountAdjustNotice && (
+                <p className="text-xs text-[#6F655C] font-sans mt-2">
+                  Este baralho tem {maxDeckCards} cartas.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* 3. Dinâmica da Rodada */}
           <div className="border-b border-[#E2DACD] pb-5">
@@ -823,7 +886,7 @@ export const Lobby: FC<LobbyProps> = ({
           <Button
             size="lg"
             className="w-full mb-3"
-            disabled={isConnecting}
+            disabled={isConnecting || !hasSelectedDeck}
             onClick={handleCreateAndLaunchRoom}
           >
             {isConnecting ? 'Criar sala...' : 'Criar sala'}
@@ -913,7 +976,7 @@ export const Lobby: FC<LobbyProps> = ({
               <Button
                 size="lg"
                 className="w-full"
-                onClick={handleStartConfiguring}
+                onClick={() => handleStartConfiguring(false)}
               >
                 Jogar
               </Button>
@@ -1009,7 +1072,7 @@ export const Lobby: FC<LobbyProps> = ({
                   onClick={() => {
                     sounds.playClick();
                     selectDeck(deck);
-                    handleStartConfiguring();
+                    handleStartConfiguring(true);
                   }}
                   className="p-4 rounded-[8px] border border-[#E2DACD] bg-[#FBF8F3] hover:border-[#2B2420] transition-colors cursor-pointer group flex flex-col justify-between"
                 >
@@ -1051,7 +1114,7 @@ export const Lobby: FC<LobbyProps> = ({
                   setHostDeckName('Personalidades & Memes');
                   setHostCardCount(30);
                   setHostCustomCards(MOCK_90_CHARACTERS.slice(0, 30));
-                  handleStartConfiguring();
+                  handleStartConfiguring(true);
                 }}
                 className="p-4 rounded-[8px] border border-[#E2DACD] bg-[#FBF8F3] hover:border-[#2B2420] transition-colors cursor-pointer group flex flex-col justify-between"
               >
@@ -1084,7 +1147,7 @@ export const Lobby: FC<LobbyProps> = ({
                   setHostDeckName('Turma do Tabuleiro');
                   setHostCardCount(15);
                   setHostCustomCards(MOCK_90_CHARACTERS.slice(0, 15));
-                  handleStartConfiguring();
+                  handleStartConfiguring(true);
                 }}
                 className="p-4 rounded-[8px] border border-[#E2DACD] bg-[#FBF8F3] hover:border-[#2B2420] transition-colors cursor-pointer group flex flex-col justify-between"
               >
